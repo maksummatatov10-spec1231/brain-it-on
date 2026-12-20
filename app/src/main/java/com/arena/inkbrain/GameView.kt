@@ -498,6 +498,10 @@ class GameView(context: Context) : View(context) {
             return
         }
         s.requestHint()
+        if (s.hintTime <= 0f) {
+            toast(ui.s("hint_unavailable"))
+            return
+        }
         toast(ui.s("hint_toast"))
         sound.play("tap", 0.6f, 1.3f)
     }

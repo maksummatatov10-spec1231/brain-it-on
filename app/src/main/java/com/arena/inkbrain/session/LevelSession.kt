@@ -488,7 +488,7 @@ class LevelSession(val level: Level) {
                     val sx = px + (x - px) * max(0f, t - 0.012f)
                     val sy = py + (y - py) * max(0f, t - 0.012f)
                     if (drawablePoint(sx, sy)) {
-                        if (cur.isEmpty()) {
+                        if (cur.isEmpty() && drawablePoint(px, py)) {
                             cur.add(px)
                             cur.add(py)
                         }
@@ -501,7 +501,7 @@ class LevelSession(val level: Level) {
                         cur.add(y)
                     }
                 } else if (okEnd) {
-                    if (cur.isEmpty()) {
+                    if (cur.isEmpty() && drawablePoint(px, py)) {
                         cur.add(px)
                         cur.add(py)
                     }
