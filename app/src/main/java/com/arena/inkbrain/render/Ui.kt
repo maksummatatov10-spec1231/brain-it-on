@@ -672,7 +672,8 @@ class Ui(private val context: Context, private val prefs: Prefs) {
 
     fun drawWin(
         c: Canvas, w: Float, h: Float, t: Float, levelId: Int, stars: Int,
-        solveTime: Float, bestTime: Float, hasNext: Boolean
+        solveTime: Float, bestTime: Float, hasNext: Boolean,
+        timeOk: Boolean = true, inkOk: Boolean = true, shapesOk: Boolean = true
     ): List<Btn> {
         lastCanvas = c
         val btns = ArrayList<Btn>()
