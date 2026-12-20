@@ -312,13 +312,13 @@ class SmokeTest {
         assertTrue("level 4 has no budget", budget > 1f)
 
         // draw a long zigzag: it must be cut off when the pencil runs dry
+        val top = view.debugWorldTop + 140f
+        val bottom = view.debugWorldBottom - 260f
         val pts = ArrayList<Pair<Float, Float>>()
-        var x = 120f
-        var y = 900f
         var i = 0
         while (i < 40) {
-            x = if (i % 2 == 0) 760f else 200f
-            y = 820f + i * 22f
+            val x = if (i % 2 == 0) 260f else 800f
+            val y = top + (bottom - top) * (i / 40f)
             pts.add(x to y)
             i++
         }

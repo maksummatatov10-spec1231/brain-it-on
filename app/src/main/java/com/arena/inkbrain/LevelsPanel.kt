@@ -228,8 +228,8 @@ class LevelTileView(context: Context) : View(context) {
         }
         close()
     }
-    private val sx = SpringAnimation(this, DynamicAnimation.SCALE_X)
-    private val sy = SpringAnimation(this, DynamicAnimation.SCALE_Y)
+    private val sx = springFor(DynamicAnimation.SCALE_X)
+    private val sy = springFor(DynamicAnimation.SCALE_Y)
 
     var number: String = ""
         set(value) {
@@ -247,13 +247,17 @@ class LevelTileView(context: Context) : View(context) {
             invalidate()
         }
 
+    private fun springFor(prop: DynamicAnimation.ViewProperty): SpringAnimation {
+        val force = SpringForce(1f).apply {
+            stiffness = SpringForce.STIFFNESS_MEDIUM
+            dampingRatio = 0.38f
+        }
+        return SpringAnimation(this, prop).apply { setSpring(force) }
+    }
+
     init {
         isClickable = true
         isFocusable = true
-        for (anim in arrayOf(sx, sy)) {
-            anim.spring.stiffness = SpringForce.STIFFNESS_MEDIUM
-            anim.spring.dampingRatio = 0.38f
-        }
     }
 
     override fun setPressed(pressed: Boolean) {

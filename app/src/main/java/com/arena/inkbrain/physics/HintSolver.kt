@@ -6,7 +6,9 @@ import com.arena.inkbrain.model.ObjType
 import com.arena.inkbrain.session.LevelSession
 import com.arena.inkbrain.session.PlayState
 import org.jbox2d.common.Vec2
-import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Finds a *working* hint by actually playing the level.
@@ -18,10 +20,9 @@ import kotlin.math.abs
  */
 object HintSolver {
 
-    /** Returns a proven polyline (x0,y0,x1,y1,…) or null when search gave up. */
-    fun solve(level: Level, maxSimSeconds: Float = 6f): FloatArray? {
-        val candidates = candidates(level)
-        for (c in candidates) {
+    /** Returns a proven polyline (x0,y0,x1,y1,…) or null when the search gave up. */
+    fun solve(level: Level, maxSimSeconds: Float = 5f): FloatArray? {
+        for (c in candidates(level)) {
             if (wins(level, c, maxSimSeconds)) return toFlat(c)
         }
         return null
@@ -56,52 +57,76 @@ object HintSolver {
     }
 
     /**
-     * Candidates are ramps around the moving objects, aimed at the goal: the shape a
-     * player would actually draw.
+     * Candidates, most natural first:
+     *  1. the shape the designer wrote for this level (kept when it really works),
+     *  2. a slide from the moving object towards the mouth of the cup,
+     *  3. short ramps and walls right next to the object.
      */
     private fun candidates(level: Level): List<List<Vec2>> {
-        val out = ArrayList<List<Vec2>>(48)
+        val out = ArrayList<List<Vec2>>(140)
+        val seen = HashSet<String>()
+
+        fun add(pts: List<Vec2>) {
+            if (pts.size < 2) return
+            val key = pts.joinToString("|") { "${(it.x * 10).toInt()},${(it.y * 10).toInt()}" }
+            if (seen.add(key)) out.add(pts)
+        }
+
+        for (h in level.hints) {
+            val pts = toPoints(h)
+            if (pts.size >= 2) add(pts)
+        }
+
         val goal = level.objects.firstOrNull { it.type == ObjType.GOAL }
         val gx = goal?.x ?: 5.4f
-        val gy = (goal?.y ?: 1.5f) + 0.4f
+        val gy = goal?.y ?: 1.5f
+        val mouth = Vec2(gx, gy + (goal?.h ?: 1.5f) * 0.5f + 0.55f)
+
         val movers = level.objects.filter {
             it.type == ObjType.BALL || it.type == ObjType.CRATE || it.type == ObjType.BALLOON
         }
-        val anchors = if (movers.isEmpty()) listOf(Triple(5.4f, 6f, 0f)) else
-            movers.map { Triple(it.x, it.y, 0f) }
+        val anchors = if (movers.isEmpty()) listOf(Vec2(5.4f, 6f)) else
+            movers.map { Vec2(it.x, it.y) }
 
-        for ((ax, ay, _) in anchors) {
-            val dx = gx - ax
-            val dy = gy - ay
-            val base = kotlin.math.atan2(dy, dx)
-            val dist = kotlin.math.sqrt(dx * dx + dy * dy)
-            val angles = floatArrayOf(-0.9f, -0.7f, -0.5f, -0.32f, -0.16f, 0f, 0.16f, 0.32f, 0.5f, 0.7f, 0.9f)
-            val lengths = floatArrayOf(1.4f, 2.0f, 2.6f)
-            val starts = floatArrayOf(0.55f, 0.9f)
-            for (ang in angles) {
-                for (len in lengths) {
-                    for (startOff in starts) {
-                        val a = base + ang
-                        val sx = ax + kotlin.math.cos(a) * startOff
-                        val sy = ay + kotlin.math.sin(a) * startOff - 0.35f
-                        // a low ramp that catches the falling object reads best
+        for (a in anchors) {
+            val dx = mouth.x - a.x
+            val dy = mouth.y - a.y
+            val len = sqrt(dx * dx + dy * dy).coerceAtLeast(0.2f)
+            val dirX = dx / len
+            val dirY = dy / len
+            // 2. slides towards the cup, started next to/under the object
+            for (k in floatArrayOf(1.2f, 2.0f)) {
+                for (side in floatArrayOf(-0.4f, 0f, 0.4f)) {
+                    for (drop in floatArrayOf(0.6f, 1.4f)) {
+                        val sx = a.x + dirX * k - dirY * side
+                        val sy = a.y + dirY * k + dirX * side - drop
                         if (sy < 0.5f) continue
-                        val pts = listOf(
-                            Vec2(sx, sy),
-                            Vec2(sx + kotlin.math.cos(a) * len * 0.5f, sy + kotlin.math.sin(a) * len * 0.5f),
-                            Vec2(sx + kotlin.math.cos(a) * len, sy + kotlin.math.sin(a) * len)
-                        )
-                        out.add(pts)
+                        for (extra in floatArrayOf(3.0f, 5.0f)) {
+                            add(listOf(Vec2(sx, sy), Vec2(sx + dirX * extra, sy + dirY * extra)))
+                        }
                     }
                 }
             }
-            // a short vertical wall right next to the object (deflection)
-            for (h in floatArrayOf(0.7f, 1.1f)) {
-                for (side in floatArrayOf(-1f, 1f)) {
-                    val sx = ax + side * (0.9f + dist * 0.05f)
-                    if (sx < 0.4f || sx > 10.4f) continue
-                    out.add(listOf(Vec2(sx, ay - 0.3f), Vec2(sx, ay - 0.3f + h)))
+            // 3. compact ramps under the object
+            for (ang in floatArrayOf(-0.35f, -0.18f, 0f, 0.18f, 0.35f)) {
+                for (l in floatArrayOf(1.6f, 2.4f)) {
+                    val sx = a.x - cos(ang) * 0.8f
+                    val sy = a.y - 1.0f
+                    if (sy < 0.5f) continue
+                    add(
+                        listOf(
+                            Vec2(sx, sy),
+                            Vec2(sx + cos(ang) * l * 0.5f, sy + sin(ang) * l * 0.5f),
+                            Vec2(sx + cos(ang) * l, sy + sin(ang) * l)
+                        )
+                    )
                 }
+            }
+            // 4. a short wall that deflects the object towards the goal
+            for (h in floatArrayOf(0.8f, 1.2f)) {
+                val sx = (a.x + mouth.x) * 0.5f
+                val sy = maxOf(0.7f, minOf(a.y, mouth.y) - 0.2f)
+                add(listOf(Vec2(sx, sy), Vec2(sx, sy + h)))
             }
         }
         return out
@@ -111,7 +136,7 @@ object HintSolver {
         val session = LevelSession(level)
         session.start(0f)
         session.skipIntro()
-        if (!session.engine.isFreeSpace(pts, 0.08f)) return false
+        if (!session.engine.isFreeSpace(pts, 0.07f)) return false
         session.forceStroke(pts)
         val step = 1f / 60f
         var t = 0f
@@ -126,7 +151,4 @@ object HintSolver {
 
     /** Level ids for which the level is about breaking things (no good ramp solution). */
     fun wantsBreakGoal(level: Level): Boolean = level.goalType == GoalType.BREAK
-
-    fun hasMovers(level: Level): Boolean =
-        level.objects.any { abs(it.speed) > 0.01f } || level.objects.any { it.type == ObjType.BALL }
 }
