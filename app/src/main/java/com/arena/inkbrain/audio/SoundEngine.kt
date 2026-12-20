@@ -76,12 +76,12 @@ class SoundEngine(private val context: Context, private val prefs: Prefs) {
         } else {
             musicVolume += (musicTarget - musicVolume).coerceIn(-step, step)
         }
-        player?.let {
-            runCatching { it.setVolume(musicVolume, musicVolume) }
+        player?.let { mp ->
+            runCatching { mp.setVolume(musicVolume, musicVolume) }
             if (musicVolume <= 0.005f && paused) {
-                runCatching { if (it.isPlaying) it.pause() else Unit }
+                runCatching { if (mp.isPlaying) mp.pause() else Unit }
             } else if (!paused && musicVolume > 0.005f) {
-                runCatching { if (!it.isPlaying) it.start() else Unit }
+                runCatching { if (!mp.isPlaying) mp.start() else Unit }
             }
         }
     }
@@ -101,10 +101,10 @@ class SoundEngine(private val context: Context, private val prefs: Prefs) {
 
     fun onResume() {
         paused = false
-        player?.let {
+        player?.let { mp ->
             runCatching {
-                it.setVolume(0f, 0f)
-                if (!it.isPlaying) it.start()
+                mp.setVolume(0f, 0f)
+                if (!mp.isPlaying) mp.start() else Unit
             }
         }
     }

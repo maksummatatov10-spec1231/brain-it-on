@@ -11,3 +11,4 @@ captures/
 *.aab
 *.log
 /tmp/
+ci_build*.log
