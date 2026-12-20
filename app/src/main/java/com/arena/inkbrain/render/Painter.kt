@@ -515,6 +515,9 @@ class Painter {
         canvas.save()
         canvas.translate(o.posX(), o.posY())
         canvas.rotate(o.angle() * DEG)
+        // the body rotates around its centre of mass, the path is stored around the
+        // original finger origin, so shift the drawing back by the local centre
+        canvas.translate(-o.comX, -o.comY)
 
         strokePath.reset()
         strokePath.moveTo(pts[0], pts[1])

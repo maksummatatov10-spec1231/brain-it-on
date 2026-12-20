@@ -56,6 +56,9 @@ class GObj(
     var broken: Boolean = false
     var isStroke: Boolean = false
     var strokeIndex: Int = 0
+    /** body-local centre of mass (the painter has to subtract it) */
+    var comX: Float = 0f
+    var comY: Float = 0f
     /** The cup is a goal container: it must never shatter. */
     var unbreakable: Boolean = false
 
@@ -445,11 +448,27 @@ class Engine {
         objects.remove(g)
     }
 
-    /** Called when the finger lifts: nudges nearby objects, like real ink does. */
+    /**
+     * Called when the finger lifts. While it is being drawn the stroke is a wall the
+     * world already collides with; the moment it is released it turns into a body of
+     * its own, so it is pulled down by gravity and falls onto whatever is below.
+     */
     fun finishStroke(g: GObj) {
         val pts = g.pathLocal ?: return
         if (pts.size < 4 || g.boxes.isEmpty()) return
-        nudgeFromStroke(pts)
+        val b = g.body ?: return
+        b.type = BodyType.DYNAMIC
+        for (f in b.fixtureList) {
+            f.friction = 0.9f
+            f.restitution = 0f
+            f.density = 0.6f
+        }
+        b.resetMassData()
+        b.linearDamping = 0.12f
+        b.angularDamping = 0.85f
+        b.isAwake = true
+        g.comX = b.localCenter.x
+        g.comY = b.localCenter.y
     }
 
     private fun nudgeFromStroke(pts: FloatArray) {
