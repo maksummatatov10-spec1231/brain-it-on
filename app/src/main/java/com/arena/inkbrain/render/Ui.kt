@@ -709,6 +709,8 @@ class Ui(private val context: Context, private val prefs: Prefs) {
             w / 2f, lineY + dp * 12f, dp * 13f, inkSoft
         )
 
+        val bw = cw - dp * 56f
+        val bh = dp * 58f
         val nextBtn = Btn("next", RectF(x + dp * 28f, nextTop, x + dp * 28f + bw, nextTop + bh), s("btn_next"))
         val smallY = y + chh - dp * 88f
         val smallH = dp * 50f
