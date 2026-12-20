@@ -193,7 +193,10 @@ class SmokeTest {
                 "level $id board too low: ${view.debugWorldBottom}",
                 view.debugWorldBottom < 2210f
             )
-            if (id == 1 || id == 17 || id == 20 || id == 24) shot(view, "level_$id")
+            if (id == 1 || id == 17 || id == 20 || id == 24) {
+                shot(view, "level_$id")
+                if (id == 24) println("DUMP L24\n" + view.debugDump())
+            }
         }
     }
 

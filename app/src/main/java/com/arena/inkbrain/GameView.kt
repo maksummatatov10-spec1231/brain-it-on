@@ -586,6 +586,30 @@ class GameView(context: Context) : View(context) {
 
     internal val debugWorldScale: Float get() = wScale
 
+    internal fun debugDump(): String {
+        val sb = StringBuilder()
+        val s = session ?: return "no session"
+        sb.append("scale=").append(wScale).append(" bottom=").append(wBottom)
+            .append(" top=").append(wTop).append(" offX=").append(wOffX)
+            .append(" offY=").append(wOffY).append(" viewH=").append(s.viewHeight).append('\n')
+        for (o in s.engine.objects) {
+            val xs = StringBuilder()
+            for (b in o.boxes) xs.append("[").append(b[0]).append(',').append(b[1]).append(',')
+                .append(b[2]).append(',').append(b[3]).append("]")
+            val cs = o.circles.firstOrNull()
+            sb.append(o.type).append(" tag=").append(o.tag)
+                .append(" pos=").append(o.posX()).append(',').append(o.posY())
+                .append(" ang=").append(o.angle())
+                .append(" zx=").append(o.zx).append(" zy=").append(o.zy)
+                .append(" zw=").append(o.zw).append(" zh=").append(o.zh)
+                .append(" boxes=").append(xs)
+            if (cs != null) sb.append(" r=").append(cs[2])
+            sb.append(" screenX=").append((o.posX() + wOffX) * wScale)
+            sb.append('\n')
+        }
+        return sb.toString()
+    }
+
     internal val debugWorldTop: Float get() = wTop
 
     private fun goto(target: Screen) {
