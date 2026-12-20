@@ -15,7 +15,7 @@ jobs:
   build:
     name: Assemble APK
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -27,8 +27,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.android
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug and release APKs
         env:
@@ -37,7 +47,8 @@ jobs:
         run: |
           chmod +x ./gradlew
           set -o pipefail
-          ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug :app:assembleRelease 2>&1 | tee /tmp/build.log
+          ./gradlew --console=plain --build-cache --parallel --stacktrace :app:assembleDebug 2>&1 | tee /tmp/build.log
+          ./gradlew --console=plain --build-cache --parallel :app:assembleRelease 2>&1 | tee -a /tmp/build.log
 
       # The build runs in the cloud; this puts compiler errors back into the repo so
       # they can be read without the web UI.

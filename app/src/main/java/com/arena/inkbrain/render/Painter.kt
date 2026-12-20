@@ -53,11 +53,17 @@ class Painter {
         if (type == ObjType.CRATE) a to b else a to b
     }
 
-    private fun linear(key: Int, x0: Float, y0: Float, x1: Float, y1: Float, c0: Int, c1: Int): Shader =
-        gradCache.getOrPut(key) { LinearGradient(x0, y0, x1, y1, c0, c1, Shader.TileMode.CLAMP) }
+    private fun linear(key: Int, x0: Float, y0: Float, x1: Float, y1: Float, c0: Int, c1: Int): Shader {
+        gradCache[key]?.let { return it }
+        if (gradCache.size > 160) gradCache.clear()
+        return LinearGradient(x0, y0, x1, y1, c0, c1, Shader.TileMode.CLAMP).also { gradCache[key] = it }
+    }
 
-    private fun radial(key: Int, cx: Float, cy: Float, r: Float, c0: Int, c1: Int): Shader =
-        gradCache.getOrPut(key) { RadialGradient(cx, cy, r, c0, c1, Shader.TileMode.CLAMP) }
+    private fun radial(key: Int, cx: Float, cy: Float, r: Float, c0: Int, c1: Int): Shader {
+        gradCache[key]?.let { return it }
+        if (gradCache.size > 160) gradCache.clear()
+        return RadialGradient(cx, cy, r, c0, c1, Shader.TileMode.CLAMP).also { gradCache[key] = it }
+    }
 
     // ---------------------------------------------------------------- background
 
@@ -137,14 +143,19 @@ class Painter {
                 ObjType.GOAL -> {
                     val left = o.zx - o.zw / 2f
                     val bottom = o.zy - o.zh / 2f
-                    val glowA = (40 + 50 * pulse).toInt()
+                    val radius = maxOf(o.zw, o.zh) * 0.9f
                     fill.shader = radial(
-                        100 + (o.zw * 10).toInt(),
-                        o.zx, o.zy, maxOf(o.zw, o.zh) * 0.9f,
-                        Color.argb(glowA + 40, 255, 200, 90), Color.argb(0, 255, 200, 90)
+                        keyFor(21, radius),
+                        0f, 0f, radius,
+                        Color.argb(86, 255, 200, 90), Color.argb(0, 255, 200, 90)
                     )
-                    canvas.drawCircle(o.zx, o.zy, maxOf(o.zw, o.zh) * 0.9f, fill)
+                    canvas.save()
+                    canvas.translate(o.zx, o.zy)
+                    canvas.drawCircle(0f, 0f, radius, fill)
+                    canvas.restore()
                     fill.shader = null
+                    // pulsing border alpha
+                    val glowA = (40 + 50 * pulse).toInt()
                     fill.color = Color.argb(38, 255, 194, 75)
                     canvas.drawRoundRect(left, bottom, left + o.zw, bottom + o.zh, 0.16f, 0.16f, fill)
                     line.color = Color.argb((150 + 90 * pulse).toInt(), 255, 176, 40)
@@ -253,27 +264,22 @@ class Painter {
     private fun shadow(canvas: Canvas, x: Float, y: Float, r: Float, alpha: Int = 42, squash: Float = 0.42f) {
         fill.shader = radial(
             keyFor(30 + alpha / 8, r),
-            x, y, r,
+            0f, 0f, r,
             Color.argb(alpha, 20, 26, 40), Color.argb(0, 20, 26, 40)
         )
         canvas.save()
+        canvas.translate(x, y)
         canvas.scale(1f, squash)
-        canvas.drawCircle(x, y / squash, r, fill)
+        canvas.drawCircle(0f, 0f, r, fill)
         canvas.restore()
         fill.shader = null
     }
 
     private fun drawBodies(canvas: Canvas, engine: Engine, scale: Float, t: Float) {
-        // shadows first
         for (o in engine.objects) {
             if (o.isStatic || o.body == null) continue
-            if (o.type == ObjType.GOAL || o.type == ObjType.NODRAW) continue
-            val r = (o.boundRadius() * 1.25f).coerceAtLeast(0.3f)
-            shadow(canvas, o.posX(), o.posY() - o.boundRadius() * 1.1f, r, 40)
-        }
-
-        for (o in engine.objects) {
-            if (o.isStatic || o.body == null) continue
+            val br = o.boundRadius()
+            shadow(canvas, o.posX(), o.posY() - br * 1.1f, (br * 1.25f).coerceAtLeast(0.3f), 40)
             when (o.type) {
                 ObjType.BALL -> drawBall(canvas, o, t)
                 ObjType.BALLOON -> drawBalloon(canvas, o, t)
@@ -328,7 +334,7 @@ class Painter {
         canvas.translate(o.posX() + c[0], o.posY() + c[1])
         canvas.rotate(Math.toDegrees(o.angle().toDouble()).toFloat())
         fill.shader = radial(
-            keyFor(40, r, light.toFloat()),
+            keyFor(40 + o.mat.ordinal, r),
             -r * 0.3f, r * 0.32f, r * 1.35f,
             light, dark
         )

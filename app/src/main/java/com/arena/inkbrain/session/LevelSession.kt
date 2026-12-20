@@ -44,6 +44,7 @@ class LevelSession(val level: Level) {
         private set
 
     private var insideTimer = 0f
+    private var trailTick = 0
     private val touchTimers = HashMap<GObj, Float>()
 
     init {
@@ -258,9 +259,13 @@ class LevelSession(val level: Level) {
         lastStrokeError = max(0f, lastStrokeError - dt)
         for (o in engine.objects) if (o.hitFlash > 0f) o.hitFlash -= dt
         if (drawing) {
-            // subtle particle trail while inking
-            val p = currentPoints.lastOrNull()
-            if (p != null && playTime > 0f) fx.inkDrop(p.x, p.y, 1)
+            // subtle particle trail while inking (throttled: every 3rd frame)
+            trailTick++
+            if (trailTick >= 3) {
+                trailTick = 0
+                val p = currentPoints.lastOrNull()
+                if (p != null) fx.inkDrop(p.x, p.y, 1)
+            }
         }
     }
 

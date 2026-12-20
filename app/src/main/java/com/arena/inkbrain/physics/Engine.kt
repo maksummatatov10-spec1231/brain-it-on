@@ -469,7 +469,7 @@ class Engine {
             s.body!!.linearVelocity = Vec2(s.speed * s.slideDir, 0f)
         }
 
-        world.step(d, 9, 4)
+        world.step(d, 8, 3)
 
         // clamp crazy velocities and animate flashes
         for (o in objects) {

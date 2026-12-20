@@ -40,6 +40,9 @@ class Ui(private val context: Context, private val prefs: Prefs) {
     }
     private val path = Path()
     private val strCache = HashMap<String, String>()
+    private var wrappedSource: String = ""
+    private var wrappedWidth: Float = 0f
+    private val wrappedLines = ArrayList<String>(3)
 
     private val ink = 0xFF151B26.toInt()
     private val inkSoft = 0xFF5A6577.toInt()
@@ -423,23 +426,27 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         round(c, cx0, cy0 + dp * 3f, cw, ch, dp * 22f, 0x22000000)
         round(c, cx0, cy0, cw, ch, dp * 22f, 0xF7FFFFFF.toInt())
 
-        // goal text (wrapped to two lines max)
+        // goal text (wrapped to two lines max, cached between frames)
         text.textAlign = Paint.Align.LEFT
         text.textSize = dp * 14.5f
         text.typeface = medFace
         text.color = ink
         val maxW = cw - dp * 104f
-        val words = goalText.split(" ")
-        val lines = ArrayList<String>()
-        var cur = ""
-        for (word in words) {
-            val candidate = if (cur.isEmpty()) word else "$cur $word"
-            if (text.measureText(candidate) > maxW && cur.isNotEmpty()) {
-                lines.add(cur)
-                cur = word
-            } else cur = candidate
+        if (goalText != wrappedSource || maxW != wrappedWidth) {
+            wrappedSource = goalText
+            wrappedWidth = maxW
+            wrappedLines.clear()
+            var cur = ""
+            for (word in goalText.split(" ")) {
+                val candidate = if (cur.isEmpty()) word else "$cur $word"
+                if (text.measureText(candidate) > maxW && cur.isNotEmpty()) {
+                    wrappedLines.add(cur)
+                    cur = word
+                } else cur = candidate
+            }
+            if (cur.isNotEmpty()) wrappedLines.add(cur)
         }
-        if (cur.isNotEmpty()) lines.add(cur)
+        val lines = wrappedLines
         var ty = cy0 + dp * 22f
         for (i in 0 until minOf(2, lines.size)) {
             c.drawText(lines[i], cx0 + dp * 16f, ty, text)
@@ -489,7 +496,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         text.textSize = dp * 17f
         text.typeface = boldFace
         text.color = if (frac > 0.22f) ink else 0xFFE5484D.toInt()
-        c.drawText(String.format(java.util.Locale.US, "%.1f", session.timeLeft), cx0 + cw - dp * 14f, cy0 + dp * 34f, text)
+        c.drawText(tenths(session.timeLeft), cx0 + cw - dp * 14f, cy0 + dp * 34f, text)
         text.textAlign = Paint.Align.CENTER
         text.textSize = dp * 10f
         text.color = inkSoft
@@ -760,4 +767,10 @@ class Ui(private val context: Context, private val prefs: Prefs) {
     }
 
     fun ease(t: Float): Float = easeOutCubic(t)
+
+    /** Cheap "12.3" without Locale/format machinery (runs every frame). */
+    private fun tenths(value: Float): String {
+        val v = (value * 10f).toInt().coerceAtLeast(0)
+        return (v / 10).toString() + "." + (v % 10)
+    }
 }

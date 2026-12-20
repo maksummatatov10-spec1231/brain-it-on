@@ -29,6 +29,21 @@ class Fx {
 
     val parts = ArrayList<P>(256)
     private val rnd = Random(1234)
+    private val starPath = android.graphics.Path().apply {
+        for (i in 0 until 5) {
+            val a = -Math.PI / 2 + i * 2 * Math.PI / 5
+            val a2 = a + Math.PI / 5
+            val x1 = cos(a).toFloat()
+            val y1 = sin(a).toFloat()
+            val x2 = (cos(a2) * 0.42f).toFloat()
+            val y2 = (sin(a2) * 0.42f).toFloat()
+            if (i == 0) moveTo(x1, y1) else lineTo(x1, y1)
+            lineTo(x2, y2)
+        }
+        close()
+    }
+
+    val count: Int get() = parts.size
 
     fun clear() = parts.clear()
 
@@ -150,6 +165,10 @@ class Fx {
     }
 
     fun update(dt: Float) {
+        if (parts.size > 320) {
+            val drop = parts.size - 320
+            for (k in 0 until drop) parts.removeAt(0)
+        }
         var i = 0
         while (i < parts.size) {
             val p = parts[i]
@@ -189,19 +208,8 @@ class Fx {
                     canvas.save()
                     canvas.translate(p.x, p.y)
                     canvas.rotate(Math.toDegrees(p.rot.toDouble()).toFloat())
-                    val path = android.graphics.Path()
-                    for (i in 0 until 5) {
-                        val a = -Math.PI / 2 + i * 2 * Math.PI / 5
-                        val a2 = a + Math.PI / 5
-                        val x1 = (cos(a) * s).toFloat()
-                        val y1 = (sin(a) * s).toFloat()
-                        val x2 = (cos(a2) * s * 0.42f).toFloat()
-                        val y2 = (sin(a2) * s * 0.42f).toFloat()
-                        if (i == 0) path.moveTo(x1, y1) else path.lineTo(x1, y1)
-                        path.lineTo(x2, y2)
-                    }
-                    path.close()
-                    canvas.drawPath(path, paint)
+                    canvas.scale(s, s)
+                    canvas.drawPath(starPath, paint)
                     canvas.restore()
                 }
                 else -> canvas.drawCircle(p.x, p.y, s, paint)
