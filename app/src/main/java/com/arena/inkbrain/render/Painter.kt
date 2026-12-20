@@ -405,6 +405,26 @@ class Painter {
             }
             val sw = minOf(hx * 1.1f, 1.15f)
             val sh = minOf(maxOf(hy, 0.14f) * 1.35f, 0.5f)
+            if (o.type == ObjType.GLASS) {
+                // a transparent cup gets a flat shadow under its base, not a blob inside it
+                rect.set(x - hx * 1.05f, y - hy - 0.1f, x + hx * 1.05f, y - hy + 0.05f)
+            } else {
+                // offset a little to the lower right so the light direction reads
+                rect.set(
+                    x - sw + 0.16f, y - sh * 1.35f - 0.12f,
+                    x + sw + 0.16f, y + sh * 0.45f - 0.12f
+                )
+            }
+            canvas.drawBitmap(shadow, null, rect, bitmapPaint)
+                i = i
+            }
+            val c = o.circles.firstOrNull()
+            if (hx <= 0f) {
+                hx = if (c != null) c[2] else o.boundRadius() * 0.6f
+                hy = hx
+            }
+            val sw = minOf(hx * 1.1f, 1.15f)
+            val sh = minOf(maxOf(hy, 0.14f) * 1.35f, 0.5f)
             // offset a little to the lower right so the light direction reads
             rect.set(
                 x - sw + 0.16f, y - sh * 1.35f - 0.12f,
