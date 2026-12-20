@@ -107,8 +107,8 @@ object LevelRepo {
                     tag = j.optString("tag", ""),
                     vx = optFloat(j, "vx", 0f),
                     vy = optFloat(j, "vy", 0f),
-                    speed = optFloat(j, "speed", 1.2f),
-                    range = optFloat(j, "range", 2.5f)
+                    speed = optFloat(j, "speed", 0f),
+                    range = optFloat(j, "range", 0f)
                 )
             )
         }
