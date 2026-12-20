@@ -250,7 +250,7 @@ class Painter {
                     canvas.drawCircle(0f, 0f, radius, fill)
                     canvas.restore()
                     fill.shader = null
-                    fill.color = Color.argb(38, 255, 194, 75)
+                    fill.color = Color.argb(24, 255, 194, 75)
                     rect.set(left, bottom, left + o.zw, bottom + o.zh)
                     canvas.drawRoundRect(rect, 0.16f, 0.16f, fill)
                     line.color = Color.argb((150 + 90 * pulse).toInt(), 255, 176, 40)
@@ -405,7 +405,11 @@ class Painter {
             }
             val sw = minOf(hx * 1.1f, 1.15f)
             val sh = minOf(maxOf(hy, 0.14f) * 1.35f, 0.5f)
-            rect.set(x - sw, y - sh * 1.35f, x + sw, y + sh * 0.45f)
+            // offset a little to the lower right so the light direction reads
+            rect.set(
+                x - sw + 0.16f, y - sh * 1.35f - 0.12f,
+                x + sw + 0.16f, y + sh * 0.45f - 0.12f
+            )
             canvas.drawBitmap(shadow, null, rect, bitmapPaint)
 
             when (o.type) {
