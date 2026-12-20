@@ -390,8 +390,22 @@ class Painter {
             val y = o.posY()
             if (x < -2.5f || x > 13.3f || y < -2f || y > top) continue
 
-            val br = o.boundRadius()
-            rect.set(x - br * 1.15f, y - br * 1.6f, x + br * 1.15f, y - br * 0.7f)
+            // contact shadow sized to the object's actual footprint, not its
+            // bounding radius (a long ink stroke used to cast a giant blob)
+            var hx = 0f
+            var hy = 0f
+            for (b in o.boxes) {
+                if (b[2] > hx) hx = b[2]
+                if (b[3] > hy) hy = b[3]
+            }
+            val c = o.circles.firstOrNull()
+            if (hx <= 0f) {
+                hx = if (c != null) c[2] else o.boundRadius() * 0.6f
+                hy = hx
+            }
+            val sw = minOf(hx * 1.1f, 1.15f)
+            val sh = minOf(maxOf(hy, 0.14f) * 1.35f, 0.5f)
+            rect.set(x - sw, y - sh * 1.35f, x + sw, y + sh * 0.45f)
             canvas.drawBitmap(shadow, null, rect, bitmapPaint)
 
             when (o.type) {
