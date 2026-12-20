@@ -21,11 +21,44 @@ import kotlin.math.sqrt
 object HintSolver {
 
     /** Returns a proven polyline (x0,y0,x1,y1,…) or null when the search gave up. */
-    fun solve(level: Level, maxSimSeconds: Float = 5f): FloatArray? {
-        for (c in candidates(level)) {
-            if (wins(level, c, maxSimSeconds)) return toFlat(c)
+    fun solve(level: Level, maxSimSeconds: Float = 5f): FloatArray? =
+        search(level, maxSimSeconds).hint
+
+    class Result(
+        val hint: FloatArray?,
+        val candidates: Int,
+        val freeCount: Int,
+        val authoredWins: Boolean
+    )
+
+    fun search(level: Level, maxSimSeconds: Float = 5f): Result {
+        val list = candidates(level)
+        var free = 0
+        var authoredOk = false
+        var result: FloatArray? = null
+        for ((i, c) in list.withIndex()) {
+            val session = LevelSession(level)
+            session.start(0f)
+            if (!session.engine.isFreeSpace(c, 0.07f)) continue
+            free++
+            if (wins(session, c, maxSimSeconds)) {
+                if (i < level.hints.size) authoredOk = true
+                result = toFlat(c)
+                break
+            }
         }
-        return null
+        return Result(result, list.size, free, authoredOk)
+    }
+
+    /** true when the authored hint of the level already solves it */
+    fun authoredWorks(level: Level): Boolean {
+        for (h in level.hints) {
+            val session = LevelSession(level)
+            session.start(0f)
+            if (!session.engine.isFreeSpace(toPoints(h), 0.07f)) continue
+            if (wins(session, toPoints(h), 5f)) return true
+        }
+        return false
     }
 
     /** Cheap validation only: the polyline lies in free space. */
@@ -132,11 +165,18 @@ object HintSolver {
         return out
     }
 
-    private fun wins(level: Level, pts: List<Vec2>, maxSeconds: Float): Boolean {
+    private fun winsFn(level: Level, pts: List<Vec2>, maxSeconds: Float): Boolean {
         val session = LevelSession(level)
         session.start(0f)
-        session.skipIntro()
         if (!session.engine.isFreeSpace(pts, 0.07f)) return false
+        return wins(session, pts, maxSeconds)
+    }
+
+    private fun wins(level: Level, pts: List<Vec2>, maxSeconds: Float): Boolean =
+        winsFn(level, pts, maxSeconds)
+
+    private fun wins(session: LevelSession, pts: List<Vec2>, maxSeconds: Float): Boolean {
+        session.skipIntro()
         session.forceStroke(pts)
         val step = 1f / 60f
         var t = 0f

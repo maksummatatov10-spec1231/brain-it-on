@@ -400,7 +400,10 @@ class Engine {
         cx /= pts.size
         cy /= pts.size
 
-        val b = newBody(BodyType.DYNAMIC, cx, cy, 0f)
+        // Ink freezes where it is drawn (like in Brain It On): a solid, static shape.
+        // Dynamic ink used to fall straight down, which made ramps useless and made
+        // every hint look broken.
+        val b = newBody(BodyType.STATIC, cx, cy, 0f)
         val g = GObj(ObjType.NOTE, b, mat, "stroke")
         g.isStroke = true
         g.thickness = th
