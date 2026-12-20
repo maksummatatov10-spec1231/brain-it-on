@@ -199,9 +199,9 @@ class GameView(context: Context) : View(context) {
                     sound.play("fail", 0.8f)
                 }
                 lastState = s.state
-                if (s.inkEmpty && !s.drawing && !inkToasted && s.state == PlayState.PLAYING) {
+                if (s.inkSpent > s.level.ink && !inkToasted && s.state == PlayState.PLAYING) {
                     inkToasted = true
-                    toast(ui.s("ink_empty"))
+                    toast(ui.s("ink_over"))
                 }
                 if (s.state == PlayState.WON && !winSaved && s.winTimer > 0.4f) {
                     winSaved = true
@@ -279,10 +279,9 @@ class GameView(context: Context) : View(context) {
             canvas.translate(sin(t * 71f) * s.shake * 0.07f, kotlin.math.cos(t * 63f) * s.shake * 0.07f)
         }
         painter.drawWorld(canvas, s.engine, s, wScale, t)
-        if (s.drawing) painter.drawStrokePreview(canvas, s.currentPoints, t)
         if (s.hintTime > 0f) {
-            val a = (255 * min(1f, s.hintTime / 0.5f)).toInt().coerceIn(0, 255)
-            val progress = ((5f - s.hintTime) / 0.85f).coerceIn(0f, 1f)
+            val a = (255 * min(1f, s.hintTime / 0.35f)).toInt().coerceIn(0, 255)
+            val progress = 1f
             // a faint guide over the whole solution + the parts that can really be drawn
             painter.drawHint(canvas, s.level.hints, progress, (a * 0.30f).toInt(), t)
             painter.drawHint(canvas, if (s.hintLines.isEmpty()) s.level.hints else s.hintLines, progress, a, t)
@@ -307,7 +306,8 @@ class GameView(context: Context) : View(context) {
         if (winShown) {
             buttons = ui.drawWin(
                 canvas, w, h, winShownTime, levelId, s.stars,
-                s.totalSolveTime, prefs.bestTime(levelId), nextLevelId() != null
+                s.totalSolveTime, prefs.bestTime(levelId), nextLevelId() != null,
+                s.timeOk, s.inkOk, s.shapesOk
             )
         } else if (paused) {
             buttons = ui.drawPause(canvas, w, h, min(2f, t))
@@ -427,10 +427,6 @@ class GameView(context: Context) : View(context) {
     private fun moveStroke(x: Float, y: Float) {
         val s = session ?: return
         s.moveStroke(toWorldX(x), toWorldY(y))
-        if (s.drawing && s.inkLeft <= 0.005f) {
-            // pencil is empty: the stroke is finalised right away
-            endStroke()
-        }
     }
 
     private fun endStroke() {

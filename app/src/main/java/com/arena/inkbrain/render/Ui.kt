@@ -696,7 +696,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         val nextTop = y + chh - dp * 158f
         // the middle block is measured, then centred between header and buttons
         val starR = dp * 30f
-        val blockH = starR * 2f + dp * 20f + dp * 34f * 2f + dp * 26f + dp * 18f
+        val blockH = starR * 2f + dp * 20f + dp * 34f * 3f + dp * 26f + dp * 18f
         val midTop = y + dp * 108f
         val midBottom = nextTop - dp * 20f
         val blockTop = midTop + ((midBottom - midTop) - blockH) * 0.5f
@@ -713,14 +713,17 @@ class Ui(private val context: Context, private val prefs: Prefs) {
             c.restore()
         }
 
-        val earnedTime = stars >= 2
-        val earnedShapes = stars >= 3
         text.textAlign = Paint.Align.LEFT
         text.textSize = dp * 14f
         text.typeface = medFace
         val lx = x + dp * 40f
         var lineY = starY + starR + dp * 34f
-        for ((ok, txt) in listOf(earnedTime to s("win_star_time"), earnedShapes to s("win_star_shapes"))) {
+        val criteria = listOf(
+            timeOk to s("win_star_time"),
+            inkOk to s("win_star_ink"),
+            shapesOk to s("win_star_shapes")
+        )
+        for ((ok, txt) in criteria) {
             fill.shader = null
             fill.alpha = 255
             fill.color = if (ok) green else 0xFFDFE5EE.toInt()

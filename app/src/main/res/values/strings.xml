@@ -28,6 +28,7 @@
 
     <string name="win_title">Solved!</string>
     <string name="win_star_time">In time</string>
+    <string name="win_star_ink">Pencil budget</string>
     <string name="win_star_shapes">Shape budget</string>
     <string name="win_best">Best: %1$s</string>
     <string name="pause_title">Paused</string>
@@ -72,6 +73,6 @@
     <string name="goal_25">Break through the glass wall</string>
     <string name="tip_draw">Swipe to draw — the shape becomes solid when you lift your finger</string>
     <string name="tip_undo">Tap the restart button to wipe the board</string>
-    <string name="ink_empty">Out of ink - tap restart</string>
+    <string name="ink_over">Ink limit passed - no pencil star</string>
     <string name="hint_toast">Draw a line like this</string>
 </resources>

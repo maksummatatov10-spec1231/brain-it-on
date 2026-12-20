@@ -388,6 +388,118 @@ class Engine {
         return true
     }
 
+    // ------------------------------------------------- incremental ("live") ink
+    // The stroke is a real, solid body from the very first pixel: while the finger
+    // draws, a falling object already collides with it.
+
+    private var liveFixX = 0f
+    private var liveFixY = 0f
+    private var liveFixGap = 0.2f
+
+    fun beginLiveStroke(x: Float, y: Float): GObj {
+        val b = newBody(BodyType.STATIC, 0f, 0f, 0f)
+        val g = GObj(ObjType.NOTE, b, Mat.INK, "stroke")
+        g.isStroke = true
+        g.thickness = 0.23f
+        g.pathLocal = floatArrayOf(x, y)
+        b.userData = g
+        objects.add(g)
+        liveFixX = x
+        liveFixY = y
+        liveFixGap = 0.2f
+        return g
+    }
+
+    /** Adds a solid segment between the last fixture point and (x, y). */
+    fun extendStroke(g: GObj, x: Float, y: Float): Boolean {
+        val b = g.body ?: return false
+        val p = g.pathLocal ?: return false
+        val n = p.size / 2
+        val dx = x - liveFixX
+        val dy = y - liveFixY
+        val len = sqrt(dx * dx + dy * dy)
+        val cxp = p[(n - 1) * 2]
+        val cyp = p[(n - 1) * 2 + 1]
+        val pathDx = x - cxp
+        val pathDy = y - cyp
+        if (pathDx * pathDx + pathDy * pathDy < 1e-6f) return false
+        g.pathLocal = p + floatArrayOf(x, y)
+        // fixtures every ~0.2 m keep the body cheap while still following the finger;
+        // very long strokes grow the gap so the fixture count stays bounded
+        if (len < liveFixGap) return true
+        liveFixGap = min(2.4f, liveFixGap + 0.014f)
+        val ang = atan2(dy, dx)
+        val lx = (liveFixX + x) / 2f
+        val ly = (liveFixY + y) / 2f
+        addBoxFixture(b, lx, ly, len / 2f + 0.23f * 0.42f, 0.115f, ang, Mat.INK, 1f)
+        g.boxes.add(floatArrayOf(lx, ly, len / 2f + 0.23f * 0.42f, 0.115f, ang))
+        liveFixX = x
+        liveFixY = y
+        return true
+    }
+
+    fun dropStroke(g: GObj) {
+        g.alive = false
+        g.body?.let { world.destroyBody(it) }
+        g.body = null
+        objects.remove(g)
+    }
+
+    /** Called when the finger lifts: nudges nearby objects, like real ink does. */
+    fun finishStroke(g: GObj) {
+        val pts = g.pathLocal ?: return
+        if (pts.size < 4 || g.boxes.isEmpty()) return
+        nudgeFromStroke(pts)
+    }
+
+    private fun nudgeFromStroke(pts: FloatArray) {
+        var cx = 0f
+        var cy = 0f
+        var n = 0
+        var i = 0
+        while (i + 1 < pts.size) {
+            cx += pts[i]
+            cy += pts[i + 1]
+            n++
+            i += 2
+        }
+        if (n == 0) return
+        cx /= n
+        cy /= n
+        for (o in objects) {
+            if (!o.alive || o.isStroke || o.body == null || o.isStatic) continue
+            when (o.type) {
+                ObjType.GOAL, ObjType.NODRAW, ObjType.PIVOT, ObjType.NOTE, ObjType.MAGNET -> continue
+                else -> {}
+            }
+            val bb = o.body ?: continue
+            val ox = o.posX()
+            val oy = o.posY()
+            var minD = 1e9f
+            i = 0
+            while (i + 1 < pts.size) {
+                val ddx = pts[i] - ox
+                val ddy = pts[i + 1] - oy
+                val dd = sqrt(ddx * ddx + ddy * ddy)
+                if (dd < minD) minD = dd
+                i += 2
+            }
+            val reach = o.boundRadius() + 0.5f
+            if (minD > reach) continue
+            var dx = ox - cx
+            var dy = oy - cy
+            var d = sqrt(dx * dx + dy * dy)
+            if (d < 1e-3f) {
+                dx = 0f
+                dy = 1f
+                d = 1f
+            }
+            val k = bb.mass * 2.1f * (1f - minD / reach).coerceIn(0.15f, 1f)
+            bb.isAwake = true
+            bb.applyLinearImpulse(Vec2(dx / d * k, dy / d * k), bb.worldCenter)
+        }
+    }
+
     fun addStroke(points: List<Vec2>, mat: Mat = Mat.INK, index: Int = 1): GObj? {
         if (points.size < 2) return null
         val th = 0.23f
@@ -440,37 +552,16 @@ class Engine {
 
         // Finish a stroke next to an object and it gets a friendly nudge, like the
         // real game where the ink physically shoves things it is drawn against.
-        // Without this a ball resting on a flat ledge could never be moved at all.
-        for (o in objects) {
-            if (!o.alive || o.isStroke || o.body == null || o.isStatic) continue
-            when (o.type) {
-                ObjType.GOAL, ObjType.NODRAW, ObjType.PIVOT, ObjType.NOTE, ObjType.MAGNET -> continue
-                else -> {}
+        nudgeFromStroke(flat.let { arr ->
+            val out = FloatArray(arr.size)
+            var k = 0
+            while (k + 1 < arr.size) {
+                out[k] = arr[k] + cx
+                out[k + 1] = arr[k + 1] + cy
+                k += 2
             }
-            val bb = o.body ?: continue
-            bb.isAwake = true
-            val ox = o.posX()
-            val oy = o.posY()
-            var minD = 1e9f
-            for (p in pts) {
-                val ddx = p.x - ox
-                val ddy = p.y - oy
-                val dd = sqrt(ddx * ddx + ddy * ddy)
-                if (dd < minD) minD = dd
-            }
-            val reach = o.boundRadius() + 0.5f
-            if (minD > reach) continue
-            var dx = ox - cx
-            var dy = oy - cy
-            var d = sqrt(dx * dx + dy * dy)
-            if (d < 1e-3f) {
-                dx = 0f
-                dy = 1f
-                d = 1f
-            }
-            val k = bb.mass * 2.1f * (1f - minD / reach).coerceIn(0.15f, 1f)
-            bb.applyLinearImpulse(Vec2(dx / d * k, dy / d * k), bb.worldCenter)
-        }
+            out
+        })
         return g
     }
 

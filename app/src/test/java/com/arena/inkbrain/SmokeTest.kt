@@ -315,31 +315,74 @@ class SmokeTest {
     }
 
     @Test
-    fun pencilBudgetIsLimited() {
+    fun inkIsASoftLimitAndCostsAStar() {
+        val view = buildView()
+        frames(view, 3)
+        view.debugOpenLevel(1)
+        view.debugAdvance(2.6f)
+        val s = view.debugSession()!!
+        val budget = s.inkLeft
+        assertTrue("level 1 has no budget", budget > 1f)
+
+        // a zigzag much longer than the budget: drawing must simply continue
+        val top = view.debugWorldTop + 140f
+        val bottom = view.debugWorldBottom - 260f
+        val pts = ArrayList<Pair<Float, Float>>()
+        var i = 0
+        while (i < 12) {
+            val x = if (i % 2 == 0) 260f else 800f
+            pts.add(x to (top + (bottom - top) * (i / 12f)))
+            i++
+        }
+        stroke(view, pts)
+        view.debugAdvance(0.4f)
+        assertTrue("ink was not consumed", s.inkSpent > s.level.ink)
+        assertTrue("pencil star must be lost", !s.inkOk)
+        assertTrue("the stroke itself must still exist", s.strokesUsed == 1)
+
+        // the level still finishes, just with one star less
+        view.debugAdvance(1.2f)
+        assertTrue("level 1 did not finish", view.debugWinShown)
+        assertEquals("wrong stars for an over-budget solve", 2, s.stars)
+    }
+
+    @Test
+    fun liveStrokeIsSolidAndCollidable() {
         val view = buildView()
         frames(view, 3)
         view.debugOpenLevel(4)
         view.debugAdvance(2.6f)
         val s = view.debugSession()!!
-        val budget = s.inkLeft
-        assertTrue("level 4 has no budget", budget > 1f)
 
-        // draw a long zigzag: it must be cut off when the pencil runs dry
-        val top = view.debugWorldTop + 140f
-        val bottom = view.debugWorldBottom - 260f
-        val pts = ArrayList<Pair<Float, Float>>()
-        var i = 0
-        while (i < 40) {
-            val x = if (i % 2 == 0) 260f else 800f
-            val y = top + (bottom - top) * (i / 40f)
-            pts.add(x to y)
-            i++
+        // draw without lifting the finger
+        val t = SystemClock.uptimeMillis()
+        view.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 500f, 1100f, 0))
+        var time = t
+        for (k in 1..8) {
+            time += 16
+            view.dispatchTouchEvent(
+                MotionEvent.obtain(t, time, MotionEvent.ACTION_MOVE, 500f + k * 30f, 1100f + k * 22f, 0)
+            )
         }
-        stroke(view, pts)
+        assertTrue("drawing flag lost", s.drawing)
+        val live = s.engine.objects.firstOrNull { it.isStroke }
+        assertNotNull("ink is not a body while drawing", live)
+        assertTrue("live ink has no collision fixtures", live!!.boxes.isNotEmpty())
+
+        // pixel check: what is drawn is solid ink, not a translucent preview
+        val bmp = render(view)
+        val px = bmp.getPixel(560, 1140)
+        val lum = (Color.red(px) * 30 + Color.green(px) * 59 + Color.blue(px) * 11) / 100
+        assertTrue("live stroke is not opaque (lum=$lum)", lum < 90)
+
+        // and it already blocks the world: a falling object must not pass through
+        val before = live.boxes.size
         view.debugAdvance(0.3f)
-        assertTrue("ink was not consumed", s.inkLeft < budget - 0.5f)
-        assertTrue("ink went negative", s.inkLeft >= 0f)
-        assertTrue("stroke longer than the budget", s.strokesUsed <= 1 + 1)
+        assertEquals("live body disappeared", before, s.engine.objects.first { it.isStroke }.boxes.size)
+
+        view.dispatchTouchEvent(MotionEvent.obtain(t, time + 16, MotionEvent.ACTION_UP, 500f + 240f, 1276f, 0))
+        view.debugAdvance(0.2f)
+        assertEquals("stroke was not committed", 1, s.strokesUsed)
     }
 
     @Test

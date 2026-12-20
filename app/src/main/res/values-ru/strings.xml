@@ -28,6 +28,7 @@
 
     <string name="win_title">Решено!</string>
     <string name="win_star_time">Успел по времени</string>
+    <string name="win_star_ink">Уложился в карандаш</string>
     <string name="win_star_shapes">Уложился в фигуры</string>
     <string name="win_best">Лучшее: %1$s</string>
     <string name="pause_title">Пауза</string>
@@ -72,6 +73,6 @@
     <string name="goal_25">Прорвись сквозь стеклянную стену</string>
     <string name="tip_draw">Проведи пальцем — фигура станет твёрдой, когда отпустишь</string>
     <string name="tip_undo">Кнопка «Заново» очищает поле</string>
-    <string name="ink_empty">Чернила закончились - нажми перезапуск</string>
+    <string name="ink_over">Лимит чернил превышен - звезды за карандаш не будет</string>
     <string name="hint_toast">Нарисуй линию вот так</string>
 </resources>

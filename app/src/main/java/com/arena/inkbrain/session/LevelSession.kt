@@ -61,6 +61,11 @@ class LevelSession(val level: Level) {
     var drawing = false
         private set
 
+    /** Ink that is being drawn right now: a real body that objects already collide with. */
+    private var liveStroke: GObj? = null
+    var inkSpent = 0f
+        private set
+
     private var insideTimer = 0f
     private var accum = 0f
     private var cachedGoalRect: FloatArray? = null
@@ -70,6 +75,12 @@ class LevelSession(val level: Level) {
     private val touchTimers = HashMap<GObj, Float>()
 
     val inkFrac: Float get() = if (level.ink <= 0f) 0f else (inkLeft / level.ink).coerceIn(0f, 1f)
+
+    /** Money-style checks used for the three stars (all three are independent). */
+    val timeOk: Boolean get() = timeLeft > 0f
+    val inkOk: Boolean get() = inkSpent <= level.ink + 0.001f
+    val shapesOk: Boolean get() = strokesUsed <= level.maxShapes
+    val starsEarned: Int get() = (if (timeOk) 1 else 0) + (if (inkOk) 1 else 0) + (if (shapesOk) 1 else 0)
 
     private val drawLeft = 0.2f
     private val drawRight = 10.6f
@@ -105,6 +116,8 @@ class LevelSession(val level: Level) {
         insideTimer = 0f
         accum = 0f
         inkLeft = level.ink
+        inkSpent = 0f
+        liveStroke = null
         inkEmpty = false
         blocked = false
         touchTimers.clear()
@@ -169,16 +182,6 @@ class LevelSession(val level: Level) {
     fun beginStroke(x: Float, y: Float): Boolean {
         if (state == PlayState.INTRO) state = PlayState.PLAYING
         if (state != PlayState.PLAYING) return false
-        if (strokesUsed >= maxTotalStrokes) {
-            drawLimitReached = true
-            lastStrokeError = 0.7f
-            return false
-        }
-        if (inkLeft < 0.3f) {
-            inkEmpty = true
-            lastStrokeError = 0.9f
-            return false
-        }
         if (!canDrawAt(x, y)) {
             lastStrokeError = 0.5f
             return false
@@ -190,6 +193,8 @@ class LevelSession(val level: Level) {
         }
         currentPoints.clear()
         currentPoints.add(Vec2(x, y))
+        liveStroke?.let { engine.dropStroke(it) }
+        liveStroke = engine.beginLiveStroke(x, y)
         drawing = true
         blocked = false
         return true
@@ -201,11 +206,7 @@ class LevelSession(val level: Level) {
      * back into free space the stroke snaps straight to it again.
      */
     fun moveStroke(x: Float, y: Float) {
-        if (!drawing) return
-        if (inkLeft <= 0.005f) {
-            inkEmpty = true
-            return
-        }
+        if (!drawing || liveStroke == null) return
         if (currentPoints.isEmpty()) return
         val bx = clamp(x, drawLeft, drawRight)
         val by = clamp(y, 0.2f, engine.worldHeight - 0.2f)
@@ -240,65 +241,46 @@ class LevelSession(val level: Level) {
         val last = currentPoints.last()
         val len = dist(last.x, last.y, x, y)
         if (len < 1e-4f) return
-        if (len > inkLeft) {
-            val k = inkLeft / len
-            currentPoints.add(Vec2(last.x + (x - last.x) * k, last.y + (y - last.y) * k))
-            inkLeft = 0f
-            inkEmpty = true
-            lastStrokeError = 0.9f
-            return
-        }
-        inkLeft -= len
+        // the pencil budget is soft: you may keep drawing, you just lose the star
+        inkLeft = max(0f, inkLeft - len)
+        inkSpent += len
+        if (inkSpent > level.ink) inkEmpty = true
         currentPoints.add(Vec2(x, y))
-        if (inkLeft <= 0.02f) {
-            inkLeft = 0f
-            inkEmpty = true
-        }
+        liveStroke?.let { engine.extendStroke(it, x, y) }
     }
 
     /** true when a solid shape was created */
     fun endStroke(): Boolean {
         if (!drawing) return false
         drawing = false
+        val stroke = liveStroke
+        liveStroke = null
         val raw = ArrayList(currentPoints)
         currentPoints.clear()
-        if (raw.size < 2) return false
-
+        if (stroke == null || raw.size < 2) {
+            stroke?.let { engine.dropStroke(it) }
+            return false
+        }
         var length = 0f
         for (i in 0 until raw.size - 1) length += dist(raw[i].x, raw[i].y, raw[i + 1].x, raw[i + 1].y)
         if (length < 0.16f) {
-            // refund a tap that produced nothing
+            engine.dropStroke(stroke)
             inkLeft = clamp(inkLeft + length, 0f, level.ink)
+            inkSpent = max(0f, inkSpent - length)
             return false
         }
-
-        val simplified = simplify(raw, 0.045f)
-        // trim the parts that overlap solid stuff / forbidden zones
-        val allowed = ArrayList<Vec2>(simplified.size)
-        for (p in simplified) {
-            if (canDrawAt(p.x, p.y) && engine.isFreeSpace(listOf(p), 0.05f)) {
-                allowed.add(p)
-            }
-        }
-        if (allowed.size < 2) {
-            lastStrokeError = 0.5f
-            return false
-        }
-        if (!engine.isFreeSpace(allowed, 0.02f)) {
-            lastStrokeError = 0.5f
-            return false
-        }
-
-        val obj = engine.addStroke(allowed, Mat.INK, strokesUsed + 1) ?: return false
+        engine.finishStroke(stroke)
         strokesUsed++
         shake = max(shake, 0.12f)
         if (strokesUsed > level.maxShapes) drawLimitReached = true
-        return obj.alive
+        return true
     }
 
     fun cancelStroke() {
         drawing = false
         currentPoints.clear()
+        liveStroke?.let { engine.dropStroke(it) }
+        liveStroke = null
         blocked = false
     }
 
@@ -385,9 +367,7 @@ class LevelSession(val level: Level) {
                     state = PlayState.WON
                     winTimer = 0f
                     totalSolveTime = playTime
-                    stars = 1
-                    if (timeLeft > 0f) stars++
-                    if (strokesUsed <= level.maxShapes) stars++
+                    stars = starsEarned
                     shake = max(shake, 0.55f)
                 }
             }
