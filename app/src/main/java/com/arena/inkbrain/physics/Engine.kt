@@ -448,6 +448,7 @@ class Engine {
                 else -> {}
             }
             val bb = o.body ?: continue
+            bb.isAwake = true
             val ox = o.posX()
             val oy = o.posY()
             var minD = 1e9f
@@ -468,7 +469,7 @@ class Engine {
                 d = 1f
             }
             val k = bb.mass * 2.1f * (1f - minD / reach).coerceIn(0.15f, 1f)
-            bb.applyLinearImpulse(Vec2(dx / d * k, dy / d * k), bb.worldCenter, true)
+            bb.applyLinearImpulse(Vec2(dx / d * k, dy / d * k), bb.worldCenter)
         }
         return g
     }
