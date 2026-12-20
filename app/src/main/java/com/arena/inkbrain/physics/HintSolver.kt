@@ -98,7 +98,7 @@ object HintSolver {
      *  3. short ramps and walls right next to the object.
      */
     private fun candidates(level: Level): List<List<Vec2>> {
-        val out = ArrayList<List<Vec2>>(140)
+        val out = ArrayList<List<Vec2>>(180)
         val seen = HashSet<String>()
 
         fun add(pts: List<Vec2>) {
@@ -153,6 +153,27 @@ object HintSolver {
                         for (extra in floatArrayOf(3.0f, 5.0f, 7.0f)) {
                             add(listOf(Vec2(sx, sy), Vec2(sx + dirX * extra, sy + dirY * extra)))
                         }
+                    }
+                }
+            }
+            // 2b. a slide that ends right above the cup; the second variant curls
+            // around the mouth so the object drops straight in
+            for (drop in floatArrayOf(0.9f, 1.5f)) {
+                for (side in floatArrayOf(-0.5f, 0f, 0.5f)) {
+                    val sx = a.x + side
+                    val sy = a.y - drop
+                    if (sy < 0.5f) continue
+                    for (endOff in floatArrayOf(-0.35f, 0f, 0.35f)) {
+                        val ex = mouth.x + endOff
+                        val ey = mouth.y + 0.45f
+                        add(listOf(Vec2(sx, sy), Vec2(ex, ey)))
+                        add(
+                            listOf(
+                                Vec2(sx, sy),
+                                Vec2(ex + 0.55f, ey + 0.85f),
+                                Vec2(ex - 0.25f, ey + 0.1f)
+                            )
+                        )
                     }
                 }
             }
