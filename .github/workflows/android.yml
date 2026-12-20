@@ -90,9 +90,8 @@ jobs:
             fi
           done
           cp app/build/screenshots/_layout.txt ci-logs/layout.txt 2>/dev/null || true
-          if [ -f /tmp/build.log ]; then
-            tail -c 140000 /tmp/build.log > "ci-logs/build_${{ github.run_number }}.log" || true
-          fi
+          { tail -c 140000 /tmp/build.log 2>/dev/null || echo "(no build log)"; } \
+            > "ci-logs/build_${{ github.run_number }}.log" || true
           rm -f ci-logs/test-*.xml
           for f in app/build/test-results/testReleaseUnitTest/*.xml; do
             cp "$f" "ci-logs/test-$(basename "$f")" 2>/dev/null || true

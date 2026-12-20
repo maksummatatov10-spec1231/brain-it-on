@@ -10,6 +10,7 @@ import android.os.Looper
 import androidx.recyclerview.widget.RecyclerView
 import com.arena.inkbrain.model.LevelRepo
 import com.arena.inkbrain.physics.HintSolver
+import com.arena.inkbrain.session.LevelSession
 import com.arena.inkbrain.session.PlayState
 import com.arena.inkbrain.ui.LevelsPanel
 import org.robolectric.Shadows.shadowOf
