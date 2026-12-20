@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
@@ -81,22 +83,32 @@ class GameView(context: Context) : View(context) {
     private var wLeft = 0f
     private var wRight = 0f
 
-    private fun layoutWorld(w: Float, h: Float) {
+    private val boardPath = Path()
+    private val boardRect = RectF()
+    private val boardCorner = dp * 16f
+
+    private fun layoutWorld(w: Float, h: Float, levelHeight: Float = 13f) {
         val topInset = min(h * 0.5f, dp * 98f)
         val bottomInset = min(h * 0.4f, dp * 82f)
         val availH = (h - topInset - bottomInset).coerceAtLeast(h * 0.35f)
-        val designH = LevelRepo.DESIGN_HEIGHT + LevelRepo.GROUND_DEPTH
+        val contentH = levelHeight.coerceIn(9f, LevelRepo.DESIGN_HEIGHT)
+        val designH = contentH + LevelRepo.GROUND_DEPTH
+        // fit the level width; the board gets as tall as this level needs
         val scale = min(w / LevelRepo.WORLD_WIDTH, availH / designH)
         wScale = if (scale > 0f) scale else 1f
         val viewW = w / wScale
         wOffX = (viewW - LevelRepo.WORLD_WIDTH) / 2f
         // anchor the underside of the floor slab to the bottom of the play area
         wOffY = LevelRepo.GROUND_DEPTH
-        wBottom = h - bottomInset
-        wTop = wBottom - availH
+        val boardH = designH * wScale
+        wBottom = h - bottomInset - (availH - boardH) * 0.5f
+        wTop = wBottom - boardH
         val margin = wOffX * wScale
         wLeft = margin
         wRight = w - margin
+        boardRect.set(wLeft, wTop, wRight, wBottom)
+        boardPath.reset()
+        boardPath.addRoundRect(boardRect, boardCorner, boardCorner, Path.Direction.CW)
     }
 
     private fun toWorldX(x: Float): Float = x / wScale - wOffX
@@ -211,7 +223,7 @@ class GameView(context: Context) : View(context) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
-        layoutWorld(w, h)
+        layoutWorld(w, h, session?.viewHeight ?: 13f)
 
         painter.drawBackground(canvas, w, h, t)
 
@@ -261,12 +273,11 @@ class GameView(context: Context) : View(context) {
     private fun renderGame(canvas: Canvas, w: Float, h: Float) {
         val s = session ?: return
         sound.playMusic("game")
-        if (s.engine.worldHeight != LevelRepo.DESIGN_HEIGHT) {
-            s.engine.worldHeight = LevelRepo.DESIGN_HEIGHT
-        }
+        if (s.engine.worldHeight != s.viewHeight) s.engine.worldHeight = s.viewHeight
 
-        painter.drawPlayfield(canvas, wLeft, wTop, wRight, wBottom)
+        painter.drawPlayfield(canvas, wLeft, wTop, wRight, wBottom, boardCorner)
         canvas.save()
+        canvas.clipPath(boardPath)
         canvas.translate(0f, wBottom)
         canvas.scale(wScale, -wScale)
         canvas.translate(wOffX, wOffY)
@@ -520,7 +531,7 @@ class GameView(context: Context) : View(context) {
             else sound.play("hitSoft", 0.22f, 0.9f + strength * 0.3f)
         }
         s.onBreakSound = { sound.play("glass", 0.8f) }
-        s.start(LevelRepo.DESIGN_HEIGHT)
+        s.start(0f)
         session = s
         paused = false
         winShown = false
@@ -534,7 +545,7 @@ class GameView(context: Context) : View(context) {
 
     private fun restartLevel() {
         val s = session ?: return
-        s.start(LevelRepo.DESIGN_HEIGHT)
+        s.start(0f)
         lastState = null
         levelOpenTime = 0f
         fadeAlpha = 0.5f

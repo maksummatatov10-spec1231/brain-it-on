@@ -34,6 +34,10 @@ class LevelSession(val level: Level) {
     var failReason: Int = 0        // 0 = none, 1 = broken, 2 = out of ink
     var drawLimitReached = false
     var hintTime = 0f
+
+    /** Camera height for this level: content top + a little headroom. */
+    var viewHeight = 13f
+        private set
     var lastStrokeError = 0f
     var totalSolveTime = 0f
     var onImpactSound: ((Float) -> Unit)? = null
@@ -65,7 +69,8 @@ class LevelSession(val level: Level) {
 
     fun start(worldHeight: Float) {
         engine.load(level)
-        engine.worldHeight = worldHeight
+        viewHeight = computeViewHeight()
+        engine.worldHeight = max(worldHeight, viewHeight)
         fx.clear()
         state = PlayState.INTRO
         introTime = 0f
@@ -86,6 +91,27 @@ class LevelSession(val level: Level) {
         for (o in engine.objects) {
             if (o.tag == level.goalTag && o.type != com.arena.inkbrain.model.ObjType.PIVOT) targets.add(o)
         }
+    }
+
+    private fun computeViewHeight(): Float {
+        var top = 7.5f
+        for (o in engine.objects) {
+            when (o.type) {
+                com.arena.inkbrain.model.ObjType.GROUND,
+                com.arena.inkbrain.model.ObjType.WALL -> continue
+                else -> {}
+            }
+            var h = 0f
+            val c = o.circles.firstOrNull()
+            if (c != null) {
+                h = c[2]
+            } else {
+                for (b in o.boxes) if (b[3] > h) h = b[3]
+            }
+            val t = o.posY() + h
+            if (t > top) top = t
+        }
+        return (top + 1.6f).coerceIn(9f, 19.2f)
     }
 
     val maxTotalStrokes: Int get() = level.maxShapes + 4

@@ -172,27 +172,32 @@ class Painter {
     }
 
     /** Soft board behind the play area, so the level reads as one framed scene. */
-    fun drawPlayfield(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
+    fun drawPlayfield(
+        canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, corner: Float
+    ) {
+        val r = if (corner > 0f) corner else 30f
         fill.shader = null
-        rect.set(left, top + 6f, right, bottom + 10f)
-        fill.color = 0x1A23324E
-        canvas.drawRoundRect(rect, 46f, 46f, fill)
+        fill.alpha = 255
+        rect.set(left, top + 6f, right, bottom + 12f)
+        fill.color = 0x2423324E
+        canvas.drawRoundRect(rect, r, r, fill)
 
         rect.set(left, top, right, bottom)
-        fill.color = 0xF2FFFFFF.toInt()
-        canvas.drawRoundRect(rect, 46f, 46f, fill)
+        fill.color = 0xF7FFFFFF.toInt()
+        canvas.drawRoundRect(rect, r, r, fill)
 
         // gentle top light + bottom depth, cached gradients
         fill.shader = cachedLinear(key(77, top, bottom), 0f, top, 0f, top + (bottom - top) * 0.45f, 0x14394863, 0x00394863)
         fill.alpha = 255
-        canvas.drawRoundRect(rect, 46f, 46f, fill)
+        canvas.drawRoundRect(rect, r, r, fill)
         fill.shader = cachedLinear(key(78, top, bottom), 0f, bottom - (bottom - top) * 0.35f, 0f, bottom, 0x001E2C44, 0x141E2C44)
         fill.alpha = 255
-        canvas.drawRoundRect(rect, 46f, 46f, fill)
+        canvas.drawRoundRect(rect, r, r, fill)
         fill.shader = null
-        line.color = 0x1F2F4159
+        line.alpha = 255
+        line.color = 0x242F4159
         line.strokeWidth = 3f
-        canvas.drawRoundRect(rect, 46f, 46f, line)
+        canvas.drawRoundRect(rect, r, r, line)
     }
 
     // ---------------------------------------------------------------- world
@@ -504,9 +509,9 @@ class Painter {
         canvas.save()
         canvas.translate(o.posX(), o.posY())
         canvas.rotate(o.angle() * DEG)
-        fill.color = 0x66CDEDFF
-        line.color = 0xCCEAF9FF.toInt()
-        line.strokeWidth = 0.03f
+        fill.color = 0x66BFE2F7
+        line.color = 0xD93C6D8C.toInt()
+        line.strokeWidth = 0.035f
         val boxes = o.boxes
         var i = 0
         while (i < boxes.size) {

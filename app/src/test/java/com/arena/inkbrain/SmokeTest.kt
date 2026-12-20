@@ -167,7 +167,9 @@ class SmokeTest {
                 "px(540,1400)=${Integer.toHexString(before.getPixel(540, 1400))}"
         )
         assertTrue("floor not visible (darkest=$dark at $floorY2)", dark < 110)
-        assertTrue("world starts too low", view.debugWorldTop < h * 0.2f)
+        assertTrue("board overlaps the HUD", view.debugWorldTop > 250f)
+        assertTrue("board runs under the controls", view.debugWorldBottom < 2210f)
+        assertTrue("board is too small", view.debugWorldBottom - view.debugWorldTop > h * 0.45f)
         shot(view, "02_game_level4")
 
         stroke(view, listOf(700f to 760f, 620f to 960f, 540f to 1160f, 470f to 1330f))
@@ -186,6 +188,11 @@ class SmokeTest {
             view.debugAdvance(1.4f)
             frames(view, 2, sleepMs = 4)
             assertEquals("level $id did not open", Screen.GAME, view.debugScreen)
+            assertTrue("level $id board too high: ${view.debugWorldTop}", view.debugWorldTop > 250f)
+            assertTrue(
+                "level $id board too low: ${view.debugWorldBottom}",
+                view.debugWorldBottom < 2210f
+            )
             if (id == 1 || id == 17 || id == 20 || id == 24) shot(view, "level_$id")
         }
     }
