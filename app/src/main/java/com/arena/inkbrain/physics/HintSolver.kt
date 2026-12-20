@@ -31,16 +31,18 @@ object HintSolver {
         val authoredWins: Boolean
     )
 
-    fun search(level: Level, maxSimSeconds: Float = 5f): Result {
+    fun search(level: Level, maxSimSeconds: Float = 4.5f): Result {
         val list = candidates(level)
+        val probe = LevelSession(level)
+        probe.start(0f)
         var free = 0
         var authoredOk = false
         var result: FloatArray? = null
         for ((i, c) in list.withIndex()) {
+            if (!probe.engine.isFreeSpace(c, 0.07f)) continue
+            free++
             val session = LevelSession(level)
             session.start(0f)
-            if (!session.engine.isFreeSpace(c, 0.07f)) continue
-            free++
             if (wins(session, c, maxSimSeconds)) {
                 if (i < level.hints.size) authoredOk = true
                 result = toFlat(c)
@@ -118,10 +120,24 @@ object HintSolver {
         val movers = level.objects.filter {
             it.type == ObjType.BALL || it.type == ObjType.CRATE || it.type == ObjType.BALLOON
         }
-        val anchors = if (movers.isEmpty()) listOf(Vec2(5.4f, 6f)) else
-            movers.map { Vec2(it.x, it.y) }
+        val anchors = ArrayList<Vec2>()
+        if (movers.isEmpty()) anchors.add(Vec2(5.4f, 6f)) else movers.forEach { anchors.add(Vec2(it.x, it.y)) }
+
+        if (goal != null && (level.goalType == GoalType.TIP || level.goalType == GoalType.HOLD)) {
+            anchors.add(Vec2(goal.x, goal.y + 0.6f))
+        }
 
         for (a in anchors) {
+            // pokes: short strokes right next to the object, they give it a nudge
+            for (deg in 0 until 360 step 30) {
+                val rad = Math.toRadians(deg.toDouble()).toFloat()
+                val px = a.x + cos(rad) * 0.62f
+                val py = a.y + sin(rad) * 0.62f
+                if (py < 0.5f || py > 18f) continue
+                val tx = -sin(rad) * 0.42f
+                val ty = cos(rad) * 0.42f
+                add(listOf(Vec2(px - tx, py - ty), Vec2(px + tx, py + ty)))
+            }
             val dx = mouth.x - a.x
             val dy = mouth.y - a.y
             val len = sqrt(dx * dx + dy * dy).coerceAtLeast(0.2f)
@@ -134,7 +150,7 @@ object HintSolver {
                         val sx = a.x + dirX * k - dirY * side
                         val sy = a.y + dirY * k + dirX * side - drop
                         if (sy < 0.5f) continue
-                        for (extra in floatArrayOf(3.0f, 5.0f)) {
+                        for (extra in floatArrayOf(3.0f, 5.0f, 7.0f)) {
                             add(listOf(Vec2(sx, sy), Vec2(sx + dirX * extra, sy + dirY * extra)))
                         }
                     }
