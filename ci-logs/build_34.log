@@ -1,0 +1,478 @@
+
+Welcome to Gradle 8.7!
+
+Here are the highlights of this release:
+ - Compiling and testing with Java 22
+ - Cacheable Groovy script compilation
+ - New methods in lazy collection properties
+
+For more details see https://docs.gradle.org/8.7/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+Reusing configuration cache.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:generateReleaseResValues UP-TO-DATE
+> Task :app:generateReleaseBuildConfig UP-TO-DATE
+> Task :app:checkReleaseAarMetadata UP-TO-DATE
+> Task :app:mapReleaseSourceSetPaths UP-TO-DATE
+> Task :app:buildKotlinToolingMetadata UP-TO-DATE
+> Task :app:createReleaseCompatibleScreenManifests UP-TO-DATE
+> Task :app:preReleaseUnitTestBuild UP-TO-DATE
+> Task :app:extractDeepLinksRelease UP-TO-DATE
+> Task :app:javaPreCompileRelease UP-TO-DATE
+> Task :app:javaPreCompileReleaseUnitTest UP-TO-DATE
+> Task :app:generateReleaseResources UP-TO-DATE
+> Task :app:processReleaseMainManifest UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :app:mergeReleaseShaders UP-TO-DATE
+> Task :app:packageReleaseResources UP-TO-DATE
+> Task :app:mergeReleaseResources UP-TO-DATE
+> Task :app:processReleaseManifest UP-TO-DATE
+> Task :app:processReleaseManifestForPackage UP-TO-DATE
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets UP-TO-DATE
+> Task :app:desugarReleaseFileDependencies UP-TO-DATE
+> Task :app:parseReleaseLocalResources UP-TO-DATE
+> Task :app:checkReleaseDuplicateClasses UP-TO-DATE
+> Task :app:mergeReleaseStartupProfile UP-TO-DATE
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:mergeReleaseArtProfile UP-TO-DATE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:compressReleaseAssets UP-TO-DATE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:mergeExtDexRelease UP-TO-DATE
+> Task :app:validateSigningRelease UP-TO-DATE
+> Task :app:collectReleaseDependencies UP-TO-DATE
+> Task :app:writeReleaseAppMetadata UP-TO-DATE
+> Task :app:sdkReleaseDependencyData UP-TO-DATE
+> Task :app:writeReleaseSigningConfigVersions UP-TO-DATE
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseResources UP-TO-DATE
+> Task :app:packageReleaseUnitTestForUnitTest UP-TO-DATE
+> Task :app:optimizeReleaseResources UP-TO-DATE
+> Task :app:generateReleaseUnitTestConfig UP-TO-DATE
+
+> Task :app:compileReleaseKotlin FAILED
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/GameView.kt:288:32 Unresolved reference: drawStrokePreview
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/GameView.kt:291:21 Unresolved reference: drawHint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:678:1 Expecting a top level declaration
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:421:21 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:422:17 Unresolved reference: hx
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:423:17 Unresolved reference: hx
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:423:47 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:424:17 Unresolved reference: hy
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:424:22 Unresolved reference: hx
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:426:28 Unresolved reference: hx
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:427:34 Unresolved reference: hy
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:430:17 Unresolved reference: x
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:430:33 Unresolved reference: y
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:431:17 Unresolved reference: x
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:431:33 Unresolved reference: y
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:435:19 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:436:17 Comparison of incompatible enums '[Error type: Error property type]' and 'ObjType' is always unsuccessful
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:436:50 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:437:17 Comparison of incompatible enums '[Error type: Error property type]' and 'ObjType' is always unsuccessful
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:437:56 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:438:17 Comparison of incompatible enums '[Error type: Error property type]' and 'ObjType' is always unsuccessful
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:438:52 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:439:17 Comparison of incompatible enums '[Error type: Error property type]' and 'ObjType' is always unsuccessful
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:439:37 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:439:68 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:439:92 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:440:41 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:447:20 Unresolved reference: materialPair
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:450:35 Unresolved reference: DEG
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:452:9 Unresolved reference: shadeRect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:452:65 Unresolved reference: key
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:455:13 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:455:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:456:13 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:456:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:459:70 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:463:13 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:463:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:464:13 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:464:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:465:84 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:466:84 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:468:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:468:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:469:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:469:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:470:9 Unresolved reference: rect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:471:30 Unresolved reference: rect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:471:52 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:478:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:478:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:478:23 Unresolved reference: cachedRadial
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:478:36 Unresolved reference: key
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:480:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:480:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:483:35 Unresolved reference: DEG
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:484:38 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:485:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:485:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:486:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:486:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:487:61 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:488:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:488:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:489:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:489:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:490:46 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:515:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:515:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:516:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:516:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:517:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:518:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:523:13 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:526:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:526:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:530:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:530:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:530:23 Unresolved reference: cachedRadial
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:530:36 Unresolved reference: key
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:531:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:531:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:532:38 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:533:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:533:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:534:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:534:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:535:61 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:536:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:536:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:537:9 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:538:9 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:539:9 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:540:9 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:541:9 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:542:25 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:542:31 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:549:35 Unresolved reference: DEG
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:550:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:550:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:551:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:551:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:552:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:552:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:558:13 Unresolved reference: rect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:559:34 Unresolved reference: rect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:559:54 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:560:34 Unresolved reference: rect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:560:54 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:570:35 Unresolved reference: DEG
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:572:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:573:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:578:13 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:581:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:583:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:583:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:584:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:584:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:585:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:585:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:586:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:586:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:587:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:587:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:588:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:588:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:589:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:589:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:590:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:590:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:591:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:591:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:598:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:599:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:602:13 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:606:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:608:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:608:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:609:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:609:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:610:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:610:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:611:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:611:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:612:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:612:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:613:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:613:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:614:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:614:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:615:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:615:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:616:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:616:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:617:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:617:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:618:51 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:629:37 Unresolved reference: dashPhase
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:630:13 Unresolved reference: dashPhase
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:631:13 Unresolved reference: dash
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:633:26 Unresolved reference: dash
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:634:9 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:634:19 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:635:9 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:635:19 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:642:13 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:643:13 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:646:17 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:651:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:651:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:652:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:652:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:653:29 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:653:41 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:656:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:656:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:657:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:657:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:658:29 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:658:41 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:661:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:661:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:662:13 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:662:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:663:13 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:663:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:664:54 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:665:13 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:665:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:666:54 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:671:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:671:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:672:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:672:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:673:62 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:674:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:674:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:676:9 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:676:19 Variable expected
+Failed to restore task outputs as snapshot file /home/runner/work/brain-it-on/brain-it-on/app/build/snapshot/kotlin/compileReleaseKotlin/0.zip does not exist!
+On recompilation full rebuild will be performed.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 17s
+37 actionable tasks: 3 executed, 34 up-to-date
+Configuration cache entry reused.
+> Task :app:compileReleaseKotlin FAILED
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/GameView.kt:288:32 Unresolved reference: drawStrokePreview
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/GameView.kt:291:21 Unresolved reference: drawHint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:678:1 Expecting a top level declaration
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:421:21 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:422:17 Unresolved reference: hx
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:423:17 Unresolved reference: hx
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:423:47 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:424:17 Unresolved reference: hy
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:424:22 Unresolved reference: hx
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:426:28 Unresolved reference: hx
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:427:34 Unresolved reference: hy
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:430:17 Unresolved reference: x
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:430:33 Unresolved reference: y
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:431:17 Unresolved reference: x
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:431:33 Unresolved reference: y
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:435:19 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:436:17 Comparison of incompatible enums '[Error type: Error property type]' and 'ObjType' is always unsuccessful
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:436:50 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:437:17 Comparison of incompatible enums '[Error type: Error property type]' and 'ObjType' is always unsuccessful
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:437:56 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:438:17 Comparison of incompatible enums '[Error type: Error property type]' and 'ObjType' is always unsuccessful
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:438:52 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:439:17 Comparison of incompatible enums '[Error type: Error property type]' and 'ObjType' is always unsuccessful
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:439:37 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:439:68 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:439:92 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:440:41 Unresolved reference: o
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:447:20 Unresolved reference: materialPair
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:450:35 Unresolved reference: DEG
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:452:9 Unresolved reference: shadeRect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:452:65 Unresolved reference: key
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:455:13 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:455:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:456:13 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:456:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:459:70 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:463:13 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:463:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:464:13 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:464:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:465:84 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:466:84 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:468:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:468:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:469:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:469:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:470:9 Unresolved reference: rect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:471:30 Unresolved reference: rect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:471:52 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:478:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:478:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:478:23 Unresolved reference: cachedRadial
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:478:36 Unresolved reference: key
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:480:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:480:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:483:35 Unresolved reference: DEG
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:484:38 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:485:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:485:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:486:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:486:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:487:61 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:488:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:488:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:489:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:489:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:490:46 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:515:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:515:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:516:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:516:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:517:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:518:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:523:13 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:526:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:526:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:530:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:530:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:530:23 Unresolved reference: cachedRadial
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:530:36 Unresolved reference: key
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:531:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:531:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:532:38 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:533:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:533:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:534:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:534:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:535:61 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:536:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:536:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:537:9 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:538:9 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:539:9 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:540:9 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:541:9 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:542:25 Unresolved reference: path
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:542:31 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:549:35 Unresolved reference: DEG
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:550:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:550:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:551:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:551:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:552:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:552:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:558:13 Unresolved reference: rect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:559:34 Unresolved reference: rect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:559:54 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:560:34 Unresolved reference: rect
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:560:54 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:570:35 Unresolved reference: DEG
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:572:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:573:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:578:13 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:581:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:583:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:583:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:584:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:584:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:585:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:585:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:586:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:586:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:587:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:587:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:588:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:588:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:589:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:589:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:590:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:590:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:591:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:591:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:598:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:599:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:602:13 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:606:9 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:608:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:608:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:609:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:609:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:610:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:610:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:611:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:611:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:612:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:612:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:613:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:613:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:614:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:614:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:615:9 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:615:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:616:25 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:616:37 Unresolved reference: line
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:617:9 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:617:14 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:618:51 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:629:37 Unresolved reference: dashPhase
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:630:13 Unresolved reference: dashPhase
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:631:13 Unresolved reference: dash
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:633:26 Unresolved reference: dash
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:634:9 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:634:19 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:635:9 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:635:19 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:642:13 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:643:13 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:646:17 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:651:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:651:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:652:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:652:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:653:29 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:653:41 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:656:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:656:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:657:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:657:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:658:29 Unresolved reference: strokePath
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:658:41 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:661:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:661:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:662:13 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:662:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:663:13 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:663:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:664:54 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:665:13 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:665:18 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:666:54 Unresolved reference: fill
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:671:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:671:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:672:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:672:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:673:62 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:674:13 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:674:23 Variable expected
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:676:9 Unresolved reference: hintPaint
+e: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:676:19 Variable expected
+BUILD FAILED in 17s
