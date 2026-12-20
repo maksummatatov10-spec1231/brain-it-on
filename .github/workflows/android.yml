@@ -70,31 +70,14 @@ jobs:
           retention-days: 30
 
       # Puts compiler/test errors back into the repo: they can be read without the web UI.
-      - name: Publish build log on failure
-        if: failure()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mkdir -p ci-logs
-          tail -c 400000 /tmp/build.log > "ci-logs/build_${{ github.run_number }}.log" || true
-          grep -E "DEBUG frame|DUMP|scale=|FAILED|AssertionError|e: file" /tmp/build.log >> "ci-logs/build_${{ github.run_number }}.log" || true
-          SHA=$(gh api "repos/${{ github.repository }}/contents/ci-logs/build_${{ github.run_number }}.log" --jq .sha 2>/dev/null || true)
-          CONTENT=$(base64 -w0 "ci-logs/build_${{ github.run_number }}.log")
-          if [ -n "$SHA" ]; then
-            gh api --method PUT "repos/${{ github.repository }}/contents/ci-logs/build_${{ github.run_number }}.log" \
-              -f message="ci: build log [skip ci]" -f content="$CONTENT" -f branch="${{ github.ref_name }}" -f sha="$SHA" > /dev/null || true
-          else
-            gh api --method PUT "repos/${{ github.repository }}/contents/ci-logs/build_${{ github.run_number }}.log" \
-              -f message="ci: build log [skip ci]" -f content="$CONTENT" -f branch="${{ github.ref_name }}" > /dev/null || true
-          fi
-
-      # Commits a few in-game screenshots so they can be inspected directly in the repo.
-      - name: Publish screenshots to the repo
+      # Commits screenshots, the layout dump and (on failure) the test report so the
+      # work can be inspected directly in the repository. One step, one retried push.
+      - name: Publish build artifacts
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p docs/screenshots
+          mkdir -p docs/screenshots ci-logs
           rm -f docs/screenshots/*.png
           shopt -s nullglob
           for f in app/build/screenshots/*.png; do
@@ -106,18 +89,24 @@ jobs:
               cp "$f" "docs/screenshots/$base"
             fi
           done
-          mkdir -p ci-logs
           cp app/build/screenshots/_layout.txt ci-logs/layout.txt 2>/dev/null || true
-          git add ci-logs/layout.txt 2>/dev/null || true
+          if [ -f /tmp/build.log ]; then
+            tail -c 140000 /tmp/build.log > "ci-logs/build_${{ github.run_number }}.log" || true
+          fi
+          rm -f ci-logs/test-*.xml
+          for f in app/build/test-results/testReleaseUnitTest/*.xml; do
+            cp "$f" "ci-logs/test-$(basename "$f")" 2>/dev/null || true
+          done
+          grep -h -E "failure message|AssertionError|Exception" app/build/test-results/testReleaseUnitTest/*.xml 2>/dev/null | head -40 > ci-logs/test-failures.txt || true
           ls -lh docs/screenshots
           git config user.name "inkbrain-ci"
           git config user.email "ci@inkbrain.local"
-          git add docs/screenshots
+          git add docs/screenshots ci-logs
           git commit -m "ci: game screenshots [skip ci]" || true
           for i in 1 2 3; do
             git fetch origin "${{ github.ref_name }}" || true
             git pull --rebase --autostash origin "${{ github.ref_name }}" || true
-            git push origin "HEAD:${{ github.ref_name }}" && break || sleep 3
+            git push origin "HEAD:${{ github.ref_name }}" && break || sleep 4
           done
 
       - name: Collect APK
