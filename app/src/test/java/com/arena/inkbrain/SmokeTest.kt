@@ -352,6 +352,51 @@ class SmokeTest {
     }
 
     @Test
+    fun releasedInkFallsToTheGround() {
+        val view = buildView()
+        frames(view, 3)
+        view.debugOpenLevel(4)
+        view.debugAdvance(2.6f)
+        frames(view, 2, sleepMs = 0)
+        val s = view.debugSession()!!
+        val groundY = view.debugWorldBottom
+
+        // a short line high above the shelf: nothing is under it
+        stroke(view, listOf(300f to 900f, 420f to 900f, 540f to 900f))
+        val ink = s.engine.objects.first { it.isStroke }
+        val startWorldY = ink.posY()
+        assertTrue("ink is still static after release", !ink.isStatic)
+        shot(view, "08_ink_air")
+
+        view.debugAdvance(0.35f)
+        val midY = ink.posY()
+        view.debugAdvance(0.9f)
+        val restY = ink.posY()
+        shot(view, "09_ink_fallen")
+        assertTrue("ink did not start falling ($startWorldY -> $midY)", midY < startWorldY - 0.3f)
+        assertTrue("ink did not land ($startWorldY -> $restY)", restY < startWorldY - 1.5f)
+
+        // it must be resting on the ground, not falling through it
+        assertTrue("ink fell through the ground (y=$restY)", restY > -1f)
+
+        // and it must be visible right above the ground line
+        val bmp = render(view)
+        var dark = 0
+        var y = (groundY - 60).toInt()
+        while (y < (groundY - 3).toInt()) {
+            var x = 260
+            while (x < 820) {
+                val px = bmp.getPixel(x, y)
+                val lum = (Color.red(px) * 30 + Color.green(px) * 59 + Color.blue(px) * 11) / 100
+                if (lum < 90) dark++
+                x += 4
+            }
+            y += 3
+        }
+        assertTrue("fallen ink is not visible on the ground (dark=$dark)", dark > 60)
+    }
+
+    @Test
     fun liveStrokeIsSolidAndCollidable() {
         val view = buildView()
         frames(view, 3)

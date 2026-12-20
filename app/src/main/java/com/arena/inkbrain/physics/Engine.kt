@@ -451,25 +451,55 @@ class Engine {
     /**
      * Called when the finger lifts. While it is being drawn the stroke is a wall the
      * world already collides with; the moment it is released it turns into a body of
-     * its own, so it is pulled down by gravity and falls onto whatever is below.
+     * its own, so gravity pulls it down and it falls onto whatever is below.
+     *
+     * The static body is rebuilt as a dynamic one centred on the stroke itself, so the
+     * drawn geometry does not jump when the centre of mass is computed.
      */
     fun finishStroke(g: GObj) {
         val pts = g.pathLocal ?: return
         if (pts.size < 4 || g.boxes.isEmpty()) return
-        val b = g.body ?: return
-        b.type = BodyType.DYNAMIC
-        var f = b.fixtureList
+        val old = g.body ?: return
+
+        var cx = 0f
+        var cy = 0f
+        for (b in g.boxes) {
+            cx += b[0]
+            cy += b[1]
+        }
+        cx /= g.boxes.size
+        cy /= g.boxes.size
+
+        world.destroyBody(old)
+        val nb = newBody(BodyType.DYNAMIC, cx, cy, 0f)
+        nb.userData = g
+        g.body = nb
+        for (b in g.boxes) {
+            b[0] -= cx
+            b[1] -= cy
+            addBoxFixture(nb, b[0], b[1], b[2], b[3], b[4], Mat.INK, 1f)
+        }
+        val np = FloatArray(pts.size)
+        var i = 0
+        while (i + 1 < pts.size) {
+            np[i] = pts[i] - cx
+            np[i + 1] = pts[i + 1] - cy
+            i += 2
+        }
+        g.pathLocal = np
+
+        var f = nb.fixtureList
         while (f != null) {
             f.friction = 0.9f
             f.restitution = 0f
             f = f.next
         }
-        b.resetMassData()
-        b.linearDamping = 0.12f
-        b.angularDamping = 0.85f
-        b.isAwake = true
-        g.comX = b.localCenter.x
-        g.comY = b.localCenter.y
+        nb.resetMassData()
+        nb.linearDamping = 0.12f
+        nb.angularDamping = 0.85f
+        nb.isAwake = true
+        g.comX = nb.localCenter.x
+        g.comY = nb.localCenter.y
     }
 
     private fun nudgeFromStroke(pts: FloatArray) {
