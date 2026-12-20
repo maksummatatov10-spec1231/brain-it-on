@@ -435,7 +435,6 @@ class SmokeTest {
         view.debugAdvance(0.3f)
         assertEquals("live body disappeared", before, s.engine.objects.first { it.isStroke }.boxes.size)
 
-        val beforeFall = s.engine.objects.first { it.isStroke }.posY()
         view.dispatchTouchEvent(MotionEvent.obtain(t, time + 16, MotionEvent.ACTION_UP, 500f + 240f, 1276f, 0))
         view.debugAdvance(0.2f)
         assertEquals("stroke was not committed", 1, s.strokesUsed)
@@ -443,6 +442,7 @@ class SmokeTest {
         // released ink is a free body now: it must be pulled down by gravity
         val released = s.engine.objects.first { it.isStroke }
         assertTrue("released ink is still static", !released.isStatic)
+        val beforeFall = released.posY()
         view.debugAdvance(0.5f)
         assertTrue(
             "released ink does not fall (before=$beforeFall, after=${released.posY()})",
