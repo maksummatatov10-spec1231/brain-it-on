@@ -1,2 +1,0 @@
-    <failure message="java.lang.AssertionError: hint of level 19 leaves the drawable area (7.4,9.4)" type="java.lang.AssertionError">java.lang.AssertionError: hint of level 19 leaves the drawable area (7.4,9.4)
-    <failure message="java.lang.AssertionError: no hint on level 7" type="java.lang.AssertionError">java.lang.AssertionError: no hint on level 7
