@@ -27,15 +27,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Cache Gradle
+      - name: Cache Gradle + incremental build outputs
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.android
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
-          restore-keys: gradle-${{ runner.os }}-
+            .gradle
+            app/build
+          key: gradle-${{ runner.os }}-${{ github.ref_name }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', 'app/src/**') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-${{ github.ref_name }}-
+            gradle-${{ runner.os }}-
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -43,12 +47,14 @@ jobs:
       - name: Build debug and release APKs
         env:
           VERSION_NAME: "0.1.0-beta"
-          VERSION_CODE: ${{ github.run_number }}
+          # stable versionCode on branches so the build cache stays valid; unique on tags
+          VERSION_CODE: ${{ startsWith(github.ref, 'refs/tags/v') && github.run_number || 100 }}
         run: |
           chmod +x ./gradlew
           set -o pipefail
-          # release only: halves Kotlin compilation time versus debug+release
-          ./gradlew --console=plain --build-cache --parallel --stacktrace :app:assembleRelease 2>&1 | tee /tmp/build.log
+          # single variant + no lint + build cache + in-process kotlinc = fast warm builds
+          ./gradlew --console=plain --build-cache --parallel --stacktrace \
+            :app:assembleRelease -x lintVitalRelease -x lintVitalAnalyzeRelease 2>&1 | tee /tmp/build.log
 
       # The build runs in the cloud; this puts compiler errors back into the repo so
       # they can be read without the web UI.

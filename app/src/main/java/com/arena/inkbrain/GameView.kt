@@ -34,6 +34,9 @@ class GameView(context: Context) : View(context) {
     private val fxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
     private var levels: List<Level> = emptyList()
+    private var levelIds: List<Int> = emptyList()
+    private var starsTotal = 0
+    private var starsDirty = true
 
     private var screen = Screen.MENU
     private var settingsReturn = Screen.MENU
@@ -70,6 +73,7 @@ class GameView(context: Context) : View(context) {
         isClickable = true
         setBackgroundColor(0xFFF3F7FD.toInt())
         levels = runCatching { LevelRepo.load(context) }.getOrElse { emptyList() }
+        levelIds = levels.map { it.id }
         levelId = prefs.lastLevelId.coerceIn(1, max(1, levels.size))
     }
 
@@ -151,6 +155,7 @@ class GameView(context: Context) : View(context) {
                     winShown = true
                     prefs.setStars(levelId, s.stars)
                     prefs.setBestTime(levelId, s.totalSolveTime)
+                    starsDirty = true
                 }
             }
 
@@ -272,7 +277,13 @@ class GameView(context: Context) : View(context) {
         // pressed state is already handled by the ui call; nothing to overlay
     }
 
-    private fun totalStars(): Int = prefs.totalStars(levels.map { it.id })
+    private fun totalStars(): Int {
+        if (starsDirty) {
+            starsTotal = prefs.totalStars(levelIds)
+            starsDirty = false
+        }
+        return starsTotal
+    }
 
     private fun goalText(level: Level): String = ui.s(level.goalKey)
 

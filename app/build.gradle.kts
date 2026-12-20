@@ -29,10 +29,16 @@ android {
         }
     }
 
+    androidResources {
+        // PNG crunching costs seconds on every build and saves a few KB
+        noCompress += listOf("ogg", "wav")
+    }
+
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
             isShrinkResources = false
+            isCrunchPngs = false
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

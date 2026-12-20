@@ -20,7 +20,7 @@ import com.arena.inkbrain.util.waveNoise
 import kotlin.math.cos
 import kotlin.math.sin
 
-class Btn(val id: String, val rect: RectF, val label: String, var style: Int = 0)
+class Btn(val id: String, val rect: RectF, var label: String, var style: Int = 0)
 
 class LevelCard(val levelId: Int, val rect: RectF, val x: Float, val y: Float)
 
@@ -43,6 +43,28 @@ class Ui(private val context: Context, private val prefs: Prefs) {
     private var wrappedSource: String = ""
     private var wrappedWidth: Float = 0f
     private val wrappedLines = ArrayList<String>(3)
+    private val btnPool = HashMap<String, Btn>(32)
+    private val frameButtons = ArrayList<Btn>(32)
+
+    /** Starts a frame: reuses the button list so the renderer allocates nothing. */
+    private fun beginFrame(): ArrayList<Btn> {
+        frameButtons.clear()
+        return frameButtons
+    }
+
+    /** Pooled button: same instance is repositioned instead of allocating every frame. */
+    private fun button(
+        id: String, label: String, style: Int,
+        x: Float, y: Float, w: Float, h: Float,
+        out: MutableList<Btn> = frameButtons
+    ): Btn {
+        val b = btnPool.getOrPut(id) { Btn(id, RectF(), label, style) }
+        b.label = label
+        b.style = style
+        b.rect.set(x, y, x + w, y + h)
+        out.add(b)
+        return b
+    }
 
     private val ink = 0xFF151B26.toInt()
     private val inkSoft = 0xFF5A6577.toInt()
@@ -242,7 +264,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
 
     fun drawMenu(c: Canvas, w: Float, h: Float, t: Float, totalStars: Int, maxStars: Int): List<Btn> {
         lastCanvas = c
-        val btns = ArrayList<Btn>()
+        val btns = beginFrame()
         val cx = w / 2f
 
         // logo
@@ -293,20 +315,17 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         val bw = w * 0.66f
         val bh = h * 0.078f
         val by2 = h * 0.52f
-        val play = Btn("play", RectF(cx - bw / 2f, by2, cx + bw / 2f, by2 + bh), s("menu_continue"))
+        val play = button("play", s("menu_continue"), 0, cx - bw / 2f, by2, bw, bh)
         button(c, play, false, bh * 0.34f)
-        btns.add(play)
 
         // secondary row
         val sw = w * 0.31f
         val sh = h * 0.062f
         val sy = by2 + bh + dp * 18f
-        val levelsBtn = Btn("levels", RectF(cx - sw - dp * 8f, sy, cx - dp * 8f, sy + sh), s("menu_levels"), 1)
-        val settingsBtn = Btn("settings", RectF(cx + dp * 8f, sy, cx + dp * 8f + sw, sy + sh), s("menu_settings"), 1)
+        val levelsBtn = button("levels", s("menu_levels"), 1, cx - sw - dp * 8f, sy, sw, sh)
+        val settingsBtn = button("settings", s("menu_settings"), 1, cx + dp * 8f, sy, sw, sh)
         button(c, levelsBtn, false, sh * 0.34f)
         button(c, settingsBtn, false, sh * 0.34f)
-        btns.add(levelsBtn)
-        btns.add(settingsBtn)
 
         // stars counter
         val starY = sy + sh + dp * 46f
@@ -352,7 +371,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         cards: List<LevelCard>, scroll: Float, totalStars: Int, maxStars: Int
     ): List<Btn> {
         lastCanvas = c
-        val btns = ArrayList<Btn>()
+        val btns = beginFrame()
         c.save()
         c.translate(0f, -scroll)
 
@@ -392,7 +411,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
                     star(c, r.centerX() + (i - 1) * spacing, sy, r.width() * 0.1f, i < stars, if (i < stars) gold else goldDeep)
                 }
             }
-            btns.add(Btn("level:${lv.id}", RectF(r), "", 3))
+            button("level:${lv.id}", "", 3, r.left, r.top, r.width(), r.height(), btns)
         }
         c.restore()
 
@@ -400,9 +419,8 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         fill.shader = LinearGradient(0f, 0f, 0f, dp * 84f, 0xFFFFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, dp * 84f, fill)
         fill.shader = null
-        val back = Btn("back", RectF(dp * 14f, dp * 30f, dp * 58f, dp * 74f), "", 2)
+        val back = button("back", "", 2, dp * 14f, dp * 30f, dp * 44f, dp * 44f, btns)
         button(c, back, false, dp * 14f, icon = "back")
-        btns.add(back)
         label(c, s("menu_levels"), w / 2f, dp * 52f, dp * 22f, ink, true)
         star(c, w - dp * 66f, dp * 52f, dp * 12f, true)
         label(c, "$totalStars/$maxStars", w - dp * 30f, dp * 52f, dp * 13f, inkSoft, true)
@@ -416,7 +434,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         goalText: String
     ): List<Btn> {
         lastCanvas = c
-        val btns = ArrayList<Btn>()
+        val btns = beginFrame()
 
         // top card
         val cw = w - dp * 24f
@@ -504,17 +522,14 @@ class Ui(private val context: Context, private val prefs: Prefs) {
 
         // buttons
         val bs = dp * 44f
-        val menuBtn = Btn("pause", RectF(dp * 14f, h - dp * 66f, dp * 14f + bs, h - dp * 22f), "", 2)
+        val menuBtn = button("pause", "", 2, dp * 14f, h - dp * 66f, bs, bs)
         button(c, menuBtn, false, dp * 14f, icon = "pause")
-        btns.add(menuBtn)
 
-        val restartBtn = Btn("restart", RectF(w - dp * 14f - bs, h - dp * 66f, w - dp * 14f, h - dp * 22f), "", 2)
+        val restartBtn = button("restart", "", 2, w - dp * 14f - bs, h - dp * 66f, bs, bs)
         button(c, restartBtn, false, dp * 14f, icon = "restart")
-        btns.add(restartBtn)
 
-        val hintBtn = Btn("hint", RectF(w - dp * 14f - bs * 2.3f, h - dp * 66f, w - dp * 14f - bs * 1.3f, h - dp * 22f), "", 2)
+        val hintBtn = button("hint", "", 2, w - dp * 14f - bs * 2.3f, h - dp * 66f, bs, bs)
         button(c, hintBtn, false, dp * 14f, icon = "bulb")
-        btns.add(hintBtn)
         return btns
     }
 

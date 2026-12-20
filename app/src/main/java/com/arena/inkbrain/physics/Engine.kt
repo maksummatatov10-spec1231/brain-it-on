@@ -383,14 +383,16 @@ class Engine {
     fun addStroke(points: List<Vec2>, mat: Mat = Mat.INK, index: Int = 1): GObj? {
         if (points.size < 2) return null
         val th = 0.16f
+        // cap the amount of fixtures: a stroke never needs more than ~40 boxes
+        val pts = if (points.size > 41) decimate(points, 41) else points
         var cx = 0f
         var cy = 0f
-        for (p in points) {
+        for (p in pts) {
             cx += p.x
             cy += p.y
         }
-        cx /= points.size
-        cy /= points.size
+        cx /= pts.size
+        cy /= pts.size
 
         val b = newBody(BodyType.DYNAMIC, cx, cy, 0f)
         val g = GObj(ObjType.NOTE, b, mat, "stroke")
@@ -398,9 +400,9 @@ class Engine {
         g.thickness = th
         g.strokeIndex = index
 
-        for (i in 0 until points.size - 1) {
-            val a = points[i]
-            val c = points[i + 1]
+        for (i in 0 until pts.size - 1) {
+            val a = pts[i]
+            val c = pts[i + 1]
             val dx = c.x - a.x
             val dy = c.y - a.y
             val len = sqrt(dx * dx + dy * dy)
@@ -416,15 +418,25 @@ class Engine {
             return null
         }
 
-        val flat = FloatArray(points.size * 2)
-        for (i in points.indices) {
-            flat[i * 2] = points[i].x - cx
-            flat[i * 2 + 1] = points[i].y - cy
+        val flat = FloatArray(pts.size * 2)
+        for (i in pts.indices) {
+            flat[i * 2] = pts[i].x - cx
+            flat[i * 2 + 1] = pts[i].y - cy
         }
         g.pathLocal = flat
         b.userData = g
         objects.add(g)
         return g
+    }
+
+    private fun decimate(points: List<Vec2>, maxCount: Int): List<Vec2> {
+        val step = (points.size - 1).toFloat() / (maxCount - 1)
+        val out = ArrayList<Vec2>(maxCount)
+        for (i in 0 until maxCount) {
+            val idx = (i * step).toInt().coerceIn(0, points.size - 1)
+            out.add(points[idx])
+        }
+        return out
     }
 
     // ------------------------------------------------------------------ stepping
@@ -469,7 +481,7 @@ class Engine {
             s.body!!.linearVelocity = Vec2(s.speed * s.slideDir, 0f)
         }
 
-        world.step(d, 8, 3)
+        world.step(d, 6, 3)
 
         // clamp crazy velocities and animate flashes
         for (o in objects) {

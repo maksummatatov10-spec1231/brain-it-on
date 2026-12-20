@@ -45,6 +45,7 @@ class LevelSession(val level: Level) {
 
     private var insideTimer = 0f
     private var trailTick = 0
+    private var cachedGoalRect: FloatArray? = null
     private val touchTimers = HashMap<GObj, Float>()
 
     init {
@@ -79,6 +80,7 @@ class LevelSession(val level: Level) {
         hintTime = 0f
         insideTimer = 0f
         touchTimers.clear()
+        cachedGoalRect = engine.zoneRect(level.zoneTag)
     }
 
     val maxTotalStrokes: Int get() = level.maxShapes + 4
@@ -312,8 +314,13 @@ class LevelSession(val level: Level) {
             }
 
             GoalType.TOUCH_ZONE -> {
-                val rect = e.zoneRect(level.zoneTag) ?: return false
-                for (o in e.bodiesWithTag(level.goalTag)) {
+                val rect = cachedGoalRect ?: e.zoneRect(level.zoneTag) ?: return false
+                val objects = e.objects
+                var i = 0
+                while (i < objects.size) {
+                    val o = objects[i]
+                    i++
+                    if (!o.alive || o.tag != level.goalTag || o.type == com.arena.inkbrain.model.ObjType.PIVOT) continue
                     val r = max(0.12f, o.boundRadius() * 0.62f)
                     if (circleInRect(o.posX(), o.posY(), r, rect)) return true
                 }
@@ -321,8 +328,8 @@ class LevelSession(val level: Level) {
             }
 
             GoalType.IN_ZONE, GoalType.ALL_IN_ZONE -> {
-                val rect = e.zoneRect(level.zoneTag) ?: e.objectRect(level.zoneTag) ?: return false
-                val targets = e.bodiesWithTag(level.goalTag).filter { it.type != com.arena.inkbrain.model.ObjType.PIVOT }
+                val rect = cachedGoalRect ?: e.objectRect(level.zoneTag) ?: return false
+                val targets = e.bodiesWithTag(level.goalTag)
                 if (targets.isEmpty()) return false
                 var allInside = true
                 var anyInside = false
@@ -349,15 +356,23 @@ class LevelSession(val level: Level) {
 
             GoalType.TIP -> {
                 val limit = Math.toRadians(level.param.toDouble()).toFloat()
-                for (o in e.bodiesWithTag(level.goalTag)) {
-                    if (abs(wrapAngle(o.angle())) > limit) return true
+                val objects = e.objects
+                var i = 0
+                while (i < objects.size) {
+                    val o = objects[i]
+                    i++
+                    if (o.alive && o.tag == level.goalTag && abs(wrapAngle(o.angle())) > limit) return true
                 }
                 return false
             }
 
             GoalType.LIFT -> {
-                for (o in e.bodiesWithTag(level.goalTag)) {
-                    if (o.posY() > level.param) return true
+                val objects = e.objects
+                var i = 0
+                while (i < objects.size) {
+                    val o = objects[i]
+                    i++
+                    if (o.alive && o.tag == level.goalTag && o.posY() > level.param) return true
                 }
                 return false
             }

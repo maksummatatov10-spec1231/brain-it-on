@@ -1,25 +1,32 @@
 package com.arena.inkbrain.render
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
+import android.graphics.RectF
 import android.graphics.Shader
 import com.arena.inkbrain.model.Mat
 import com.arena.inkbrain.model.ObjType
 import com.arena.inkbrain.physics.Engine
 import com.arena.inkbrain.physics.GObj
 import com.arena.inkbrain.session.LevelSession
-import com.arena.inkbrain.util.waveNoise
 import org.jbox2d.common.Vec2
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * All world rendering. Everything is drawn with the canvas already transformed into
- * "level meters" with Y pointing up, so scene code can use physics coordinates directly.
+ * World renderer.
+ *
+ * Performance rules used here (target: 60 fps on cheap phones):
+ *  - the static backdrop is rasterised once into a half-resolution bitmap;
+ *  - body shadows are a single pre-rendered bitmap, not per-frame radial gradients;
+ *  - every gradient is cached by (kind, size) key;
+ *  - no allocation in the hot path (paths / rects / paints are reused);
+ *  - objects outside the view are skipped.
  */
 class Painter {
 
@@ -29,95 +36,144 @@ class Painter {
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
-    private val gradCache = HashMap<Int, Shader>()
+    private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val gradCache = HashMap<Int, Shader>(64)
     private val path = Path()
     private val strokePath = Path()
+    private val rect = RectF()
 
-    // ---------------------------------------------------------------- palette
+    private var background: Bitmap? = null
+    private var backgroundW = 0
+    private var backgroundH = 0
+    private var shadowBitmap: Bitmap? = null
+
     private val bgTop = 0xFFFFF7EA.toInt()
     private val bgBottom = 0xFFDBE8FA.toInt()
     private val ink = 0xFF151B26.toInt()
-    private val gold = 0xFFFFC24B.toInt()
-    private val danger = 0xFFE5484D.toInt()
+    private val gold = 0xFFFFB43D.toInt()
 
-    fun materialPair(mat: Mat, type: ObjType): Pair<Int, Int> = when (mat) {
-        Mat.WOOD -> 0xFFD79A5B.toInt() to 0xFF9A6432.toInt()
-        Mat.STONE -> 0xFF8E9BB0.toInt() to 0xFF5A677D.toInt()
-        Mat.ICE -> 0xFFD7F3FF.toInt() to 0xFF8BCBE8.toInt()
-        Mat.RUBBER -> 0xFFFF9BB0.toInt() to 0xFFE05373.toInt()
-        Mat.GLASS -> 0xFFE8F8FF.toInt() to 0xFFB0DDF2.toInt()
-        Mat.METAL -> 0xFFC7D3E3.toInt() to 0xFF7C8CA6.toInt()
-        Mat.BALLOON -> 0xFFFFB3C6.toInt() to 0xFFEE4F73.toInt()
-        Mat.INK -> 0xFF2C3546.toInt() to 0xFF11161F.toInt()
-    }.let { (a, b) ->
-        if (type == ObjType.CRATE) a to b else a to b
+    companion object {
+        private const val DEG = 57.29578f
     }
 
-    private fun linear(key: Int, x0: Float, y0: Float, x1: Float, y1: Float, c0: Int, c1: Int): Shader {
+    fun release() {
+        background?.recycle()
+        background = null
+        backgroundW = 0
+        backgroundH = 0
+        shadowBitmap?.recycle()
+        shadowBitmap = null
+        gradCache.clear()
+    }
+
+    private fun cachedLinear(key: Int, x0: Float, y0: Float, x1: Float, y1: Float, c0: Int, c1: Int): Shader {
         gradCache[key]?.let { return it }
-        if (gradCache.size > 160) gradCache.clear()
-        return LinearGradient(x0, y0, x1, y1, c0, c1, Shader.TileMode.CLAMP).also { gradCache[key] = it }
+        if (gradCache.size > 96) gradCache.clear()
+        val s = LinearGradient(x0, y0, x1, y1, c0, c1, Shader.TileMode.CLAMP)
+        gradCache[key] = s
+        return s
     }
 
-    private fun radial(key: Int, cx: Float, cy: Float, r: Float, c0: Int, c1: Int): Shader {
+    private fun cachedRadial(key: Int, cx: Float, cy: Float, r: Float, c0: Int, c1: Int): Shader {
         gradCache[key]?.let { return it }
-        if (gradCache.size > 160) gradCache.clear()
-        return RadialGradient(cx, cy, r, c0, c1, Shader.TileMode.CLAMP).also { gradCache[key] = it }
+        if (gradCache.size > 96) gradCache.clear()
+        val s = RadialGradient(cx, cy, r, c0, c1, Shader.TileMode.CLAMP)
+        gradCache[key] = s
+        return s
     }
+
+    private fun key(base: Int, a: Float, b: Float = 0f): Int =
+        (base * 100000 + (a * 40f).toInt() * 400 + (b * 40f).toInt())
 
     // ---------------------------------------------------------------- background
 
-    fun drawBackground(canvas: Canvas, w: Float, h: Float, t: Float, scale: Float) {
-        fill.shader = linear(1, 0f, 0f, 0f, h, bgTop, bgBottom)
-        canvas.drawRect(0f, 0f, w, h, fill)
-
-        // warm sun glow
-        fill.shader = radial(2, w * 0.18f, h * 0.12f, w * 1.1f, 0x88FFD9A0.toInt(), 0x00FFFFFF)
-        canvas.drawCircle(w * 0.18f, h * 0.12f, w * 1.1f, fill)
-
-        // cool glow bottom right
-        fill.shader = radial(3, w * 0.9f, h * 0.95f, w * 0.9f, 0x559CC6FF.toInt(), 0x00000000)
-        canvas.drawCircle(w * 0.9f, h * 0.95f, w * 0.9f, fill)
-
-        // floating soft blobs
-        fill.shader = null
-        fill.color = 0x33FFFFFF
-        for (i in 0 until 4) {
-            val bx = w * (0.15f + 0.24f * i) + waveNoise(t * 0.35f, i.toFloat()) * w * 0.05f
-            val by = h * (0.18f + 0.2f * (i % 3)) + waveNoise(t * 0.5f, i + 3f) * h * 0.03f
-            canvas.drawCircle(bx, by, w * (0.12f + 0.05f * (i % 2)), fill)
+    fun drawBackground(canvas: Canvas, w: Float, h: Float, t: Float) {
+        val iw = w.toInt()
+        val ih = h.toInt()
+        if (background == null || backgroundW != iw || backgroundH != ih) {
+            buildBackground(iw, ih)
         }
+        val bmp = background ?: return
+        rect.set(0f, 0f, w, h)
+        canvas.drawBitmap(bmp, null, rect, bitmapPaint)
 
-        // dot grid
+        // only the drifting blobs are animated: 4 translucent circles per frame
+        fill.shader = null
+        fill.color = 0x2EFFFFFF
+        var i = 0
+        while (i < 4) {
+            val bx = w * (0.15f + 0.24f * i) + sin(t * 0.31f + i * 1.7f) * w * 0.035f
+            val by = h * (0.18f + 0.2f * (i % 3)) + sin(t * 0.5f + i * 3f) * h * 0.02f
+            canvas.drawCircle(bx, by, w * (0.12f + 0.05f * (i % 2)), fill)
+            i++
+        }
+    }
+
+    private fun buildBackground(w: Int, h: Int) {
+        background?.recycle()
+        val downscale = 2
+        val bw = (w / downscale).coerceAtLeast(1)
+        val bh = (h / downscale).coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.RGB_565)
+        val c = Canvas(bmp)
+        val fw = bw.toFloat()
+        val fh = bh.toFloat()
+
+        fill.shader = LinearGradient(0f, 0f, 0f, fh, bgTop, bgBottom, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, fw, fh, fill)
+
+        fill.shader = RadialGradient(
+            fw * 0.18f, fh * 0.12f, fw * 1.1f,
+            0x88FFD9A0.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP
+        )
+        c.drawCircle(fw * 0.18f, fh * 0.12f, fw * 1.1f, fill)
+
+        fill.shader = RadialGradient(
+            fw * 0.9f, fh * 0.95f, fw * 0.9f,
+            0x559CC6FF.toInt(), 0x00000000, Shader.TileMode.CLAMP
+        )
+        c.drawCircle(fw * 0.9f, fh * 0.95f, fw * 0.9f, fill)
+
+        // dot grid (once, not per frame)
+        fill.shader = null
         fill.color = 0x162F4159
-        val step = w / 18f
+        val step = fw / 18f
+        val radius = if (downscale == 2) 1.1f else 1.6f
         var y = step
-        while (y < h - step * 0.2f) {
+        while (y < fh - step * 0.2f) {
             var x = step
-            while (x < w - step * 0.2f) {
-                canvas.drawCircle(x, y, 1.6f, fill)
+            while (x < fw - step * 0.2f) {
+                c.drawCircle(x, y, radius, fill)
                 x += step
             }
             y += step
         }
 
-        // bottom vignette so the ground sits nicely
-        fill.shader = linear(4, 0f, h * 0.6f, 0f, h, 0x00000000, 0x22000000)
-        canvas.drawRect(0f, h * 0.6f, w, h, fill)
+        fill.shader = LinearGradient(0f, fh * 0.6f, 0f, fh, 0x00000000, 0x22000000, Shader.TileMode.CLAMP)
+        c.drawRect(0f, fh * 0.6f, fw, fh, fill)
         fill.shader = null
+
+        background = bmp
+        backgroundW = w
+        backgroundH = h
     }
 
     // ---------------------------------------------------------------- world
 
     fun drawWorld(canvas: Canvas, engine: Engine, session: LevelSession, scale: Float, t: Float) {
-        drawZones(canvas, engine, scale, t)
-        drawFixed(canvas, engine, scale)
-        drawBodies(canvas, engine, scale, t)
+        val top = engine.worldHeight + 2f
+        drawZones(canvas, engine, t)
+        drawStatic(canvas, engine)
+        drawDynamic(canvas, engine, top, t)
     }
 
-    private fun drawZones(canvas: Canvas, engine: Engine, scale: Float, t: Float) {
+    private fun drawZones(canvas: Canvas, engine: Engine, t: Float) {
         val pulse = 0.5f + 0.5f * sin(t * 2.4f)
-        for (o in engine.objects) {
+        val objects = engine.objects
+        var i = 0
+        while (i < objects.size) {
+            val o = objects[i]
+            i++
             when (o.type) {
                 ObjType.NODRAW -> {
                     val left = o.zx - o.zw / 2f
@@ -126,7 +182,6 @@ class Painter {
                     fill.color = 0x22E5484D
                     canvas.drawRect(left, bottom, left + o.zw, bottom + o.zh, fill)
 
-                    // hatching
                     line.color = 0x33E5484D
                     line.strokeWidth = 0.05f
                     var x = left - o.zh
@@ -134,8 +189,7 @@ class Painter {
                         canvas.drawLine(x, bottom, x + o.zh, bottom + o.zh, line)
                         x += 0.42f
                     }
-
-                    line.color = 0x99E5484D.toInt()
+                    line.color = 0x99E5484D
                     line.strokeWidth = 0.045f
                     canvas.drawRect(left, bottom, left + o.zw, bottom + o.zh, line)
                 }
@@ -144,9 +198,8 @@ class Painter {
                     val left = o.zx - o.zw / 2f
                     val bottom = o.zy - o.zh / 2f
                     val radius = maxOf(o.zw, o.zh) * 0.9f
-                    fill.shader = radial(
-                        keyFor(21, radius),
-                        0f, 0f, radius,
+                    fill.shader = cachedRadial(
+                        key(21, radius), 0f, 0f, radius,
                         Color.argb(86, 255, 200, 90), Color.argb(0, 255, 200, 90)
                     )
                     canvas.save()
@@ -155,10 +208,11 @@ class Painter {
                     canvas.restore()
                     fill.shader = null
                     fill.color = Color.argb(38, 255, 194, 75)
-                    canvas.drawRoundRect(left, bottom, left + o.zw, bottom + o.zh, 0.16f, 0.16f, fill)
+                    rect.set(left, bottom, left + o.zw, bottom + o.zh)
+                    canvas.drawRoundRect(rect, 0.16f, 0.16f, fill)
                     line.color = Color.argb((150 + 90 * pulse).toInt(), 255, 176, 40)
                     line.strokeWidth = 0.055f
-                    canvas.drawRoundRect(left, bottom, left + o.zw, bottom + o.zh, 0.16f, 0.16f, line)
+                    canvas.drawRoundRect(rect, 0.16f, 0.16f, line)
                 }
 
                 else -> {}
@@ -167,53 +221,49 @@ class Painter {
     }
 
     private fun shadeRect(
-        canvas: Canvas, x: Float, y: Float, hx: Float, hy: Float,
-        c0: Int, c1: Int, radius: Float, key: Int
+        canvas: Canvas, hx: Float, hy: Float, c0: Int, c1: Int, radius: Float, key: Int
     ) {
-        fill.shader = linear(key, 0f, -hy, 0f, hy, c0, c1)
-        canvas.drawRoundRect(x - hx, y - hy, x + hx, y + hy, radius, radius, fill)
+        fill.shader = cachedLinear(key, 0f, -hy, 0f, hy, c0, c1)
+        rect.set(-hx, -hy, hx, hy)
+        canvas.drawRoundRect(rect, radius, radius, fill)
         fill.shader = null
-        // top light edge
         line.color = 0x55FFFFFF
         line.strokeWidth = 0.035f
-        canvas.drawLine(x - hx + radius, y + hy - 0.02f, x + hx - radius, y + hy - 0.02f, line)
+        canvas.drawLine(-hx + radius, hy - 0.02f, hx - radius, hy - 0.02f, line)
     }
 
-    private fun drawFixed(canvas: Canvas, engine: Engine, scale: Float) {
-        for (o in engine.objects) {
+    private fun drawStatic(canvas: Canvas, engine: Engine) {
+        val objects = engine.objects
+        var i = 0
+        while (i < objects.size) {
+            val o = objects[i]
+            i++
             if (!o.isStatic) continue
             when (o.type) {
                 ObjType.GROUND -> {
                     val b = o.boxes.firstOrNull() ?: continue
                     canvas.save()
                     canvas.translate(o.posX(), o.posY())
-                    canvas.rotate(Math.toDegrees(o.angle().toDouble()).toFloat())
-                    shadeRect(
-                        canvas, 0f, 0f, b[2], b[3],
-                        0xFF46587A.toInt(), 0xFF2A3550.toInt(), 0.12f,
-                        keyFor(10, b[2], b[3])
-                    )
-                    // soil speckles
+                    canvas.rotate(o.angle() * DEG)
+                    shadeRect(canvas, b[2], b[3], 0xFF46587A.toInt(), 0xFF2A3550.toInt(), 0.12f, key(10, b[2], b[3]))
                     fill.color = 0x1AFFFFFF
-                    var i = 0
-                    val stepX = 0.45f
                     var sx = -b[2]
+                    var k = 0
                     while (sx < b[2]) {
-                        val sy = -b[3] * 0.35f + (i % 3) * 0.12f
-                        canvas.drawCircle(sx, sy, 0.035f, fill)
-                        sx += stepX
-                        i++
+                        canvas.drawCircle(sx, -b[3] * 0.35f + (k % 3) * 0.12f, 0.035f, fill)
+                        sx += 0.45f
+                        k++
                     }
                     canvas.restore()
                 }
 
                 ObjType.WALL, ObjType.PLATFORM -> {
                     val b = o.boxes.firstOrNull() ?: continue
-                    val (c0, c1) = materialPair(o.mat, o.type)
+                    val pair = materialPair(o.mat)
                     canvas.save()
                     canvas.translate(o.posX(), o.posY())
-                    canvas.rotate(Math.toDegrees(o.angle().toDouble()).toFloat())
-                    shadeRect(canvas, 0f, 0f, b[2], b[3], c0, c1, minOf(b[3], 0.14f), keyFor(11, b[2], b[3]))
+                    canvas.rotate(o.angle() * DEG)
+                    shadeRect(canvas, b[2], b[3], pair[0], pair[1], minOf(b[3], 0.14f), key(11, b[2], b[3]))
                     canvas.restore()
                 }
 
@@ -221,27 +271,28 @@ class Painter {
                     val b = o.boxes.firstOrNull() ?: continue
                     canvas.save()
                     canvas.translate(o.posX(), o.posY())
-                    canvas.rotate(Math.toDegrees(o.angle().toDouble()).toFloat())
                     val pulse = 0.5f + 0.5f * sin(engine.elapsed * 2f + o.seed)
-                    fill.shader = radial(
-                        keyFor(20, b[2]),
-                        0f, 0f, b[2] * 1.7f,
+                    fill.shader = cachedRadial(
+                        key(20, b[2]), 0f, 0f, b[2] * 1.7f,
                         Color.argb((60 + 40 * pulse).toInt(), 120, 180, 255), 0x00000000
                     )
                     canvas.drawCircle(0f, 0f, b[2] * 1.7f, fill)
                     fill.shader = null
-                    // two poles
                     fill.color = 0xFFE04A56.toInt()
-                    canvas.drawRoundRect(-b[2], -b[3], 0f, b[3], 0.08f, 0.08f, fill)
+                    rect.set(-b[2], -b[3], 0f, b[3])
+                    canvas.drawRoundRect(rect, 0.08f, 0.08f, fill)
                     fill.color = 0xFF3B6FD1.toInt()
-                    canvas.drawRoundRect(0f, -b[3], b[2], b[3], 0.08f, 0.08f, fill)
+                    rect.set(0f, -b[3], b[2], b[3])
+                    canvas.drawRoundRect(rect, 0.08f, 0.08f, fill)
                     line.color = 0x8890A4C0.toInt()
                     line.strokeWidth = 0.04f
-                    canvas.drawRoundRect(-b[2], -b[3], b[2], b[3], 0.08f, 0.08f, line)
+                    rect.set(-b[2], -b[3], b[2], b[3])
+                    canvas.drawRoundRect(rect, 0.08f, 0.08f, line)
                     canvas.restore()
                 }
 
                 ObjType.PIVOT -> {
+                    fill.shader = null
                     fill.color = 0xFF334055.toInt()
                     canvas.drawCircle(o.posX(), o.posY(), 0.11f, fill)
                     fill.color = 0xFF7C8CA6.toInt()
@@ -253,36 +304,54 @@ class Painter {
         }
     }
 
-    private fun keyFor(base: Int, a: Float, b: Float = 0f): Int {
-        val qa = (a * 40f).toInt()
-        val qb = (b * 40f).toInt()
-        return base * 100000 + qa * 400 + qb
+    private fun materialPair(mat: Mat): IntArray = when (mat) {
+        Mat.WOOD -> intArrayOf(0xFFD79A5B.toInt(), 0xFF9A6432.toInt())
+        Mat.STONE -> intArrayOf(0xFF8E9BB0.toInt(), 0xFF5A677D.toInt())
+        Mat.ICE -> intArrayOf(0xFFD7F3FF.toInt(), 0xFF8BCBE8.toInt())
+        Mat.RUBBER -> intArrayOf(0xFFFF9BB0.toInt(), 0xFFE05373.toInt())
+        Mat.GLASS -> intArrayOf(0xFFE8F8FF.toInt(), 0xFFB0DDF2.toInt())
+        Mat.METAL -> intArrayOf(0xFFC7D3E3.toInt(), 0xFF7C8CA6.toInt())
+        Mat.BALLOON -> intArrayOf(0xFFFFB3C6.toInt(), 0xFFEE4F73.toInt())
+        Mat.INK -> intArrayOf(0xFF2C3546.toInt(), 0xFF11161F.toInt())
     }
 
-    private fun shadow(canvas: Canvas, x: Float, y: Float, r: Float, alpha: Int = 42, squash: Float = 0.42f) {
-        fill.shader = radial(
-            keyFor(30 + alpha / 8, r),
-            0f, 0f, r,
-            Color.argb(alpha, 20, 26, 40), Color.argb(0, 20, 26, 40)
+    private fun ensureShadowBitmap(): Bitmap {
+        shadowBitmap?.let { return it }
+        val size = 96
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val r = size / 2f
+        fill.shader = RadialGradient(
+            r, r, r,
+            Color.argb(70, 18, 24, 38), Color.argb(0, 18, 24, 38),
+            Shader.TileMode.CLAMP
         )
-        canvas.save()
-        canvas.translate(x, y)
-        canvas.scale(1f, squash)
-        canvas.drawCircle(0f, 0f, r, fill)
-        canvas.restore()
+        c.drawCircle(r, r, r, fill)
         fill.shader = null
+        shadowBitmap = bmp
+        return bmp
     }
 
-    private fun drawBodies(canvas: Canvas, engine: Engine, scale: Float, t: Float) {
-        for (o in engine.objects) {
+    private fun drawDynamic(canvas: Canvas, engine: Engine, top: Float, t: Float) {
+        val objects = engine.objects
+        val shadow = ensureShadowBitmap()
+        var i = 0
+        while (i < objects.size) {
+            val o = objects[i]
+            i++
             if (o.isStatic || o.body == null) continue
+            val x = o.posX()
+            val y = o.posY()
+            if (x < -2.5f || x > 13.3f || y < -2f || y > top) continue
+
             val br = o.boundRadius()
-            shadow(canvas, o.posX(), o.posY() - br * 1.1f, (br * 1.25f).coerceAtLeast(0.3f), 40)
+            rect.set(x - br * 1.15f, y - br * 1.6f, x + br * 1.15f, y - br * 0.7f)
+            canvas.drawBitmap(shadow, null, rect, bitmapPaint)
+
             when (o.type) {
-                ObjType.BALL -> drawBall(canvas, o, t)
+                ObjType.BALL -> drawBall(canvas, o)
                 ObjType.BALLOON -> drawBalloon(canvas, o, t)
                 ObjType.GLASS -> drawGlass(canvas, o)
-                ObjType.CRATE, ObjType.PLANK, ObjType.SEESAW, ObjType.SLIDER -> drawBox(canvas, o)
                 ObjType.NOTE -> if (o.isStroke) drawStroke(canvas, o) else drawBox(canvas, o)
                 else -> drawBox(canvas, o)
             }
@@ -291,11 +360,12 @@ class Painter {
 
     private fun drawBox(canvas: Canvas, o: GObj) {
         val b = o.boxes.firstOrNull() ?: return
-        val (c0, c1) = materialPair(o.mat, o.type)
+        val pair = materialPair(o.mat)
         canvas.save()
         canvas.translate(o.posX(), o.posY())
-        canvas.rotate(Math.toDegrees(o.angle().toDouble()).toFloat())
-        shadeRect(canvas, 0f, 0f, b[2], b[3], c0, c1, minOf(b[2], b[3]) * 0.35f, keyFor(12, b[2], b[3]))
+        canvas.rotate(o.angle() * DEG)
+        val radius = minOf(b[2], b[3]) * 0.35f
+        shadeRect(canvas, b[2], b[3], pair[0], pair[1], radius, key(12, b[2], b[3]))
 
         if (o.mat == Mat.WOOD) {
             line.color = 0x40FFFFFF
@@ -305,48 +375,51 @@ class Painter {
                 canvas.drawLine(-b[2] * 0.85f, yy, b[2] * 0.85f, yy, line)
                 yy += 0.22f
             }
-        }
-        if (o.mat == Mat.ICE) {
-            line.color = 0x99FFFFFF.toInt()
+        } else if (o.mat == Mat.ICE) {
+            line.color = 0x99FFFFFF
             line.strokeWidth = 0.025f
             canvas.drawLine(-b[2] * 0.7f, -b[3] * 0.2f, b[2] * 0.1f, b[3] * 0.55f, line)
             canvas.drawLine(-b[2] * 0.2f, -b[3] * 0.55f, b[2] * 0.5f, b[3] * 0.1f, line)
         }
         line.color = 0x33202A3A
         line.strokeWidth = 0.028f
-        canvas.drawRoundRect(-b[2], -b[3], b[2], b[3], minOf(b[2], b[3]) * 0.35f, minOf(b[2], b[3]) * 0.35f, line)
+        rect.set(-b[2], -b[3], b[2], b[3])
+        canvas.drawRoundRect(rect, radius, radius, line)
         canvas.restore()
     }
 
-    private fun drawBall(canvas: Canvas, o: GObj, t: Float) {
+    private fun drawBall(canvas: Canvas, o: GObj) {
         val c = o.circles.firstOrNull() ?: return
         val r = c[2]
-        val (light, dark) = when (o.mat) {
-            Mat.RUBBER -> 0xFFFFB264.toInt() to 0xFFE0640F.toInt()
-            Mat.METAL -> 0xFFDCE6F2.toInt() to 0xFF7E8FA8.toInt()
-            Mat.ICE -> 0xFFE7FAFF.toInt() to 0xFF86CBE8.toInt()
-            Mat.STONE -> 0xFF9FAABC.toInt() to 0xFF5E6B80.toInt()
-            else -> 0xFFFFC979.toInt() to 0xFFD97B1A.toInt()
-        }
+        fill.shader = cachedRadial(key(40 + o.mat.ordinal, r), -r * 0.3f, r * 0.32f, r * 1.35f,
+            ballLight(o.mat), ballDark(o.mat))
         canvas.save()
-        canvas.translate(o.posX() + c[0], o.posY() + c[1])
-        canvas.rotate(Math.toDegrees(o.angle().toDouble()).toFloat())
-        fill.shader = radial(
-            keyFor(40 + o.mat.ordinal, r),
-            -r * 0.3f, r * 0.32f, r * 1.35f,
-            light, dark
-        )
+        canvas.translate(o.posX(), o.posY())
+        canvas.rotate(o.angle() * DEG)
         canvas.drawCircle(0f, 0f, r, fill)
         fill.shader = null
-        // highlight
         fill.color = 0xBBFFFFFF.toInt()
         canvas.drawCircle(-r * 0.34f, r * 0.36f, r * 0.30f, fill)
-        fill.color = 0x66FFFFFF
-        canvas.drawCircle(-r * 0.12f, r * 0.5f, r * 0.12f, fill)
         line.color = 0x55202A3A
         line.strokeWidth = 0.035f
         canvas.drawCircle(0f, 0f, r - 0.01f, line)
         canvas.restore()
+    }
+
+    private fun ballLight(mat: Mat): Int = when (mat) {
+        Mat.RUBBER -> 0xFFFFB264.toInt()
+        Mat.METAL -> 0xFFDCE6F2.toInt()
+        Mat.ICE -> 0xFFE7FAFF.toInt()
+        Mat.STONE -> 0xFF9FAABC.toInt()
+        else -> 0xFFFFC979.toInt()
+    }
+
+    private fun ballDark(mat: Mat): Int = when (mat) {
+        Mat.RUBBER -> 0xFFE0640F.toInt()
+        Mat.METAL -> 0xFF7E8FA8.toInt()
+        Mat.ICE -> 0xFF86CBE8.toInt()
+        Mat.STONE -> 0xFF5E6B80.toInt()
+        else -> 0xFFD97B1A.toInt()
     }
 
     private fun drawBalloon(canvas: Canvas, o: GObj, t: Float) {
@@ -354,29 +427,26 @@ class Painter {
         val r = c[2]
         val x = o.posX()
         val y = o.posY()
-        // string
         line.color = 0x88202A3A.toInt()
         line.strokeWidth = 0.02f
         strokePath.reset()
         strokePath.moveTo(x, y - r)
         var yy = y - r
         var i = 0
-        while (yy > y - r - 1.1f) {
-            yy -= 0.12f
-            val xx = x + sin(t * 3f + i * 0.9f) * 0.03f
-            strokePath.lineTo(xx, yy)
+        while (yy > y - r - 1.0f) {
+            yy -= 0.14f
+            strokePath.lineTo(x + sin(t * 3f + i * 0.9f) * 0.03f, yy)
             i++
         }
         canvas.drawPath(strokePath, line)
 
         canvas.save()
         canvas.translate(x, y)
-        fill.shader = radial(keyFor(41, r), -r * 0.3f, r * 0.3f, r * 1.3f, 0xFFFF9FB8.toInt(), 0xFFE23A63.toInt())
+        fill.shader = cachedRadial(key(41, r), -r * 0.3f, r * 0.3f, r * 1.3f, 0xFFFF9FB8.toInt(), 0xFFE23A63.toInt())
         canvas.drawCircle(0f, 0f, r, fill)
         fill.shader = null
         fill.color = 0xCCFFFFFF.toInt()
         canvas.drawCircle(-r * 0.35f, r * 0.38f, r * 0.22f, fill)
-        // knot
         fill.color = 0xFFC22F53.toInt()
         path.reset()
         path.moveTo(-r * 0.12f, -r)
@@ -390,20 +460,18 @@ class Painter {
     private fun drawGlass(canvas: Canvas, o: GObj) {
         canvas.save()
         canvas.translate(o.posX(), o.posY())
-        canvas.rotate(Math.toDegrees(o.angle().toDouble()).toFloat())
+        canvas.rotate(o.angle() * DEG)
         fill.color = 0x66CDEDFF
         line.color = 0xCCEAF9FF.toInt()
         line.strokeWidth = 0.03f
-        for (b in o.boxes) {
-            canvas.drawRoundRect(b[0] - b[2], b[1] - b[3], b[0] + b[2], b[1] + b[3], 0.03f, 0.03f, fill)
-            canvas.drawRoundRect(b[0] - b[2], b[1] - b[3], b[0] + b[2], b[1] + b[3], 0.03f, 0.03f, line)
-        }
-        // glossy streak on the left wall
-        val b = o.boxes.getOrNull(1)
-        if (b != null) {
-            line.color = 0x99FFFFFF.toInt()
-            line.strokeWidth = 0.045f
-            canvas.drawLine(b[0], b[1] - b[3] * 0.55f, b[0], b[1] + b[3] * 0.2f, line)
+        val boxes = o.boxes
+        var i = 0
+        while (i < boxes.size) {
+            val b = boxes[i]
+            i++
+            rect.set(b[0] - b[2], b[1] - b[3], b[0] + b[2], b[1] + b[3])
+            canvas.drawRoundRect(rect, 0.03f, 0.03f, fill)
+            canvas.drawRoundRect(rect, 0.03f, 0.03f, line)
         }
         canvas.restore()
     }
@@ -413,7 +481,7 @@ class Painter {
         if (pts.size < 4) return
         canvas.save()
         canvas.translate(o.posX(), o.posY())
-        canvas.rotate(Math.toDegrees(o.angle().toDouble()).toFloat())
+        canvas.rotate(o.angle() * DEG)
 
         strokePath.reset()
         strokePath.moveTo(pts[0], pts[1])
@@ -421,55 +489,34 @@ class Painter {
         while (i < pts.size - 2) {
             val cx = pts[i]
             val cy = pts[i + 1]
-            val nx = pts[i + 2]
-            val ny = pts[i + 3]
-            strokePath.quadTo(cx, cy, (cx + nx) / 2f, (cy + ny) / 2f)
+            strokePath.quadTo(cx, cy, (cx + pts[i + 2]) / 2f, (cy + pts[i + 3]) / 2f)
             i += 2
         }
         strokePath.lineTo(pts[pts.size - 2], pts[pts.size - 1])
 
-        // soft ink shadow
-        line.color = 0x22101820
-        line.strokeWidth = o.thickness * 1.5f
-        canvas.translate(0.02f, -0.05f)
-        canvas.drawPath(strokePath, line)
-        canvas.translate(-0.02f, 0.05f)
-
-        // body
         line.color = 0xFF151B26.toInt()
         line.strokeWidth = o.thickness
         canvas.drawPath(strokePath, line)
-        // subtle gradient sheen
         line.color = 0x33A9C4E8
         line.strokeWidth = o.thickness * 0.42f
         canvas.drawPath(strokePath, line)
-        // top highlight
         line.color = 0x445F7AA8
         line.strokeWidth = o.thickness * 0.14f
         canvas.drawPath(strokePath, line)
         canvas.restore()
     }
 
-    /** Wet ink preview of the stroke currently being drawn. */
+    /** Wet ink preview while the finger is down. */
     fun drawStrokePreview(canvas: Canvas, points: List<Vec2>, t: Float) {
-        if (points.size < 2) {
-            val p = points.firstOrNull() ?: return
-            fill.color = 0xFF151B26.toInt()
-            canvas.drawCircle(p.x, p.y, 0.09f + 0.01f * sin(t * 9f), fill)
-            return
-        }
+        if (points.size < 2) return
         strokePath.reset()
         strokePath.moveTo(points[0].x, points[0].y)
         var i = 1
         while (i < points.size - 1) {
-            val cx = points[i].x
-            val cy = points[i].y
-            val nx = points[i + 1].x
-            val ny = points[i + 1].y
-            strokePath.quadTo(cx, cy, (cx + nx) / 2f, (cy + ny) / 2f)
+            strokePath.quadTo(points[i].x, points[i].y, (points[i].x + points[i + 1].x) / 2f, (points[i].y + points[i + 1].y) / 2f)
             i++
         }
-        val last = points.last()
+        val last = points[points.size - 1]
         strokePath.lineTo(last.x, last.y)
 
         line.color = 0x33E8A33D
@@ -485,22 +532,22 @@ class Painter {
         canvas.drawCircle(last.x, last.y, 0.085f, fill)
     }
 
-    /** Dashed ghost of the level's solution. */
     fun drawHint(canvas: Canvas, hints: List<FloatArray>, alpha: Int) {
         line.color = Color.argb(alpha, 255, 178, 60)
         line.strokeWidth = 0.13f
-        for (h in hints) {
-            if (h.size < 4) continue
+        var h = 0
+        while (h < hints.size) {
+            val arr = hints[h]
+            h++
+            if (arr.size < 4) continue
             strokePath.reset()
-            strokePath.moveTo(h[0], h[1])
+            strokePath.moveTo(arr[0], arr[1])
             var i = 2
-            while (i < h.size - 1) {
-                strokePath.lineTo(h[i], h[i + 1])
+            while (i < arr.size - 1) {
+                strokePath.lineTo(arr[i], arr[i + 1])
                 i += 2
             }
             canvas.drawPath(strokePath, line)
         }
     }
-
-    fun clearCache() = gradCache.clear()
 }
