@@ -47,8 +47,8 @@ jobs:
         run: |
           chmod +x ./gradlew
           set -o pipefail
-          ./gradlew --console=plain --build-cache --parallel --stacktrace :app:assembleDebug 2>&1 | tee /tmp/build.log
-          ./gradlew --console=plain --build-cache --parallel :app:assembleRelease 2>&1 | tee -a /tmp/build.log
+          # release only: halves Kotlin compilation time versus debug+release
+          ./gradlew --console=plain --build-cache --parallel --stacktrace :app:assembleRelease 2>&1 | tee /tmp/build.log
 
       # The build runs in the cloud; this puts compiler errors back into the repo so
       # they can be read without the web UI.
@@ -68,10 +68,9 @@ jobs:
               -f message="ci: build log [skip ci]" -f content="$CONTENT" -f branch="${{ github.ref_name }}" > /dev/null || true
           fi
 
-      - name: Collect APKs
+      - name: Collect APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk "out/InkBrain-0.1.0-beta-debug.apk"
           cp app/build/outputs/apk/release/app-release.apk "out/InkBrain-0.1.0-beta.apk"
           ls -lh out
 
@@ -96,7 +95,7 @@ jobs:
             **Install:** download `InkBrain-0.1.0-beta.apk` and open it on your phone
             (allow "install unknown apps" for your file manager/browser).
 
-            Debug build with a different package id (`com.arena.inkbrain.debug`) is attached too.
+            Signed with the project beta key, so future versions install on top.
           files: out/*.apk
           prerelease: true
           generate_release_notes: true

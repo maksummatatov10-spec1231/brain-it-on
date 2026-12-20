@@ -79,9 +79,9 @@ class SoundEngine(private val context: Context, private val prefs: Prefs) {
         player?.let {
             runCatching { it.setVolume(musicVolume, musicVolume) }
             if (musicVolume <= 0.005f && paused) {
-                runCatching { if (it.isPlaying) it.pause() }
+                runCatching { if (it.isPlaying) it.pause() else Unit }
             } else if (!paused && musicVolume > 0.005f) {
-                runCatching { if (!it.isPlaying) it.start() }
+                runCatching { if (!it.isPlaying) it.start() else Unit }
             }
         }
     }
@@ -96,7 +96,7 @@ class SoundEngine(private val context: Context, private val prefs: Prefs) {
 
     fun onPause() {
         paused = true
-        player?.let { runCatching { if (it.isPlaying) it.pause() } }
+        player?.let { runCatching { if (it.isPlaying) it.pause() else Unit } }
     }
 
     fun onResume() {

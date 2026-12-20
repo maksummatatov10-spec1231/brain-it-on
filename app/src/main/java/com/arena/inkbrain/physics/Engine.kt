@@ -85,7 +85,7 @@ class GObj(
 
 class Engine {
 
-    var world: World = World(Vec2(0f, -11.8f), true)
+    var world: World = World(Vec2(0f, -11.8f))
         private set
 
     val objects = ArrayList<GObj>()
@@ -138,7 +138,7 @@ class Engine {
     }
 
     fun load(level: Level) {
-        world = World(Vec2(0f, -11.8f), true)
+        world = World(Vec2(0f, -11.8f))
         world.setContactListener(listener)
         objects.clear()
         fixedBoxes.clear()
@@ -448,7 +448,7 @@ class Engine {
                 val dist = max(0.7f, sqrt(d2))
                 val accel = min(150f, 62f / dist)
                 val force = o.body!!.mass * accel
-                o.body!!.applyForceToCenter(Vec2(dx / dist * force, dy / dist * force), true)
+                o.body!!.applyForceToCenter(Vec2(dx / dist * force, dy / dist * force))
             }
         }
 
@@ -456,7 +456,7 @@ class Engine {
         for (b in objects) {
             if (b.type != ObjType.BALLOON || !b.alive) continue
             val r = b.circles.firstOrNull()?.get(2) ?: 0.4f
-            b.body?.applyForceToCenter(Vec2(0f, 26f * (r / 0.5f)), true)
+            b.body?.applyForceToCenter(Vec2(0f, 26f * (r / 0.5f)))
         }
 
         // kinematic movers

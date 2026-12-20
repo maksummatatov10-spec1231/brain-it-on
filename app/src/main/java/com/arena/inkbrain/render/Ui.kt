@@ -278,7 +278,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         )
         c.drawCircle(bx, by, w * 0.045f, fill)
         fill.shader = null
-        fill.color = 0x99FFFFFF
+        fill.color = 0x99FFFFFF.toInt()
         c.drawCircle(bx - w * 0.014f, by - w * 0.016f, w * 0.014f, fill)
 
         // tagline
@@ -357,8 +357,8 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         c.translate(0f, -scroll)
 
         var lastPack = -1
-        for (card in cards) {
-            val lv = levels.firstOrNull { it.id == card.levelId } ?: continue
+        for (item in cards) {
+            val lv = levels.firstOrNull { it.id == item.levelId } ?: continue
             if (lv.pack != lastPack) {
                 lastPack = lv.pack
                 val packKey = when (lv.pack) {
@@ -370,12 +370,12 @@ class Ui(private val context: Context, private val prefs: Prefs) {
                 text.textSize = dp * 17f
                 text.typeface = boldFace
                 text.color = ink
-                c.drawText(s(packKey), card.x, card.y - dp * 18f, text)
+                c.drawText(s(packKey), item.x, item.y - dp * 18f, text)
                 text.textAlign = Paint.Align.CENTER
             }
             val stars = prefs.stars(lv.id)
             val locked = !prefs.unlockAll && stars == 0 && lv.id > prefs.lastLevelId
-            val r = card.rect
+            val r = item.rect
             // card body
             round(c, r.left, r.top + dp * 3f, r.width(), r.height(), dp * 18f, 0x1F000000)
             round(c, r.left, r.top, r.width(), r.height(), dp * 18f, if (locked) 0xCCFFFFFF.toInt() else card)
@@ -397,7 +397,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         c.restore()
 
         // header
-        fill.shader = LinearGradient(0f, 0f, 0f, dp * 84f, 0xFFFFFFFF.toInt(), 0x00FFFFFF)
+        fill.shader = LinearGradient(0f, 0f, 0f, dp * 84f, 0xFFFFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, dp * 84f, fill)
         fill.shader = null
         val back = Btn("back", RectF(dp * 14f, dp * 30f, dp * 58f, dp * 74f), "", 2)

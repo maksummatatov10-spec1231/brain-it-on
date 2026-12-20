@@ -135,7 +135,7 @@ class Painter {
                         x += 0.42f
                     }
 
-                    line.color = 0x99E5484D
+                    line.color = 0x99E5484D.toInt()
                     line.strokeWidth = 0.045f
                     canvas.drawRect(left, bottom, left + o.zw, bottom + o.zh, line)
                 }
@@ -154,8 +154,6 @@ class Painter {
                     canvas.drawCircle(0f, 0f, radius, fill)
                     canvas.restore()
                     fill.shader = null
-                    // pulsing border alpha
-                    val glowA = (40 + 50 * pulse).toInt()
                     fill.color = Color.argb(38, 255, 194, 75)
                     canvas.drawRoundRect(left, bottom, left + o.zw, bottom + o.zh, 0.16f, 0.16f, fill)
                     line.color = Color.argb((150 + 90 * pulse).toInt(), 255, 176, 40)
@@ -237,7 +235,7 @@ class Painter {
                     canvas.drawRoundRect(-b[2], -b[3], 0f, b[3], 0.08f, 0.08f, fill)
                     fill.color = 0xFF3B6FD1.toInt()
                     canvas.drawRoundRect(0f, -b[3], b[2], b[3], 0.08f, 0.08f, fill)
-                    line.color = 0x8890A4C0
+                    line.color = 0x8890A4C0.toInt()
                     line.strokeWidth = 0.04f
                     canvas.drawRoundRect(-b[2], -b[3], b[2], b[3], 0.08f, 0.08f, line)
                     canvas.restore()
@@ -309,7 +307,7 @@ class Painter {
             }
         }
         if (o.mat == Mat.ICE) {
-            line.color = 0x99FFFFFF
+            line.color = 0x99FFFFFF.toInt()
             line.strokeWidth = 0.025f
             canvas.drawLine(-b[2] * 0.7f, -b[3] * 0.2f, b[2] * 0.1f, b[3] * 0.55f, line)
             canvas.drawLine(-b[2] * 0.2f, -b[3] * 0.55f, b[2] * 0.5f, b[3] * 0.1f, line)
@@ -341,7 +339,7 @@ class Painter {
         canvas.drawCircle(0f, 0f, r, fill)
         fill.shader = null
         // highlight
-        fill.color = 0xBBFFFFFF
+        fill.color = 0xBBFFFFFF.toInt()
         canvas.drawCircle(-r * 0.34f, r * 0.36f, r * 0.30f, fill)
         fill.color = 0x66FFFFFF
         canvas.drawCircle(-r * 0.12f, r * 0.5f, r * 0.12f, fill)
@@ -357,7 +355,7 @@ class Painter {
         val x = o.posX()
         val y = o.posY()
         // string
-        line.color = 0x88202A3A
+        line.color = 0x88202A3A.toInt()
         line.strokeWidth = 0.02f
         strokePath.reset()
         strokePath.moveTo(x, y - r)
@@ -376,7 +374,7 @@ class Painter {
         fill.shader = radial(keyFor(41, r), -r * 0.3f, r * 0.3f, r * 1.3f, 0xFFFF9FB8.toInt(), 0xFFE23A63.toInt())
         canvas.drawCircle(0f, 0f, r, fill)
         fill.shader = null
-        fill.color = 0xCCFFFFFF
+        fill.color = 0xCCFFFFFF.toInt()
         canvas.drawCircle(-r * 0.35f, r * 0.38f, r * 0.22f, fill)
         // knot
         fill.color = 0xFFC22F53.toInt()
@@ -394,7 +392,7 @@ class Painter {
         canvas.translate(o.posX(), o.posY())
         canvas.rotate(Math.toDegrees(o.angle().toDouble()).toFloat())
         fill.color = 0x66CDEDFF
-        line.color = 0xCCEAF9FF
+        line.color = 0xCCEAF9FF.toInt()
         line.strokeWidth = 0.03f
         for (b in o.boxes) {
             canvas.drawRoundRect(b[0] - b[2], b[1] - b[3], b[0] + b[2], b[1] + b[3], 0.03f, 0.03f, fill)
@@ -403,7 +401,7 @@ class Painter {
         // glossy streak on the left wall
         val b = o.boxes.getOrNull(1)
         if (b != null) {
-            line.color = 0x99FFFFFF
+            line.color = 0x99FFFFFF.toInt()
             line.strokeWidth = 0.045f
             canvas.drawLine(b[0], b[1] - b[3] * 0.55f, b[0], b[1] + b[3] * 0.2f, line)
         }
