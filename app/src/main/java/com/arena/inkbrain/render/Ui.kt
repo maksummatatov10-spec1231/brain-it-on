@@ -568,7 +568,11 @@ class Ui(private val context: Context, private val prefs: Prefs) {
 
         // pencil budget: a tiny pencil + a bar right under the timer bar
         val inkY = barY + dp * 9.5f
-        val inkColor = if (session.inkFrac > 0.02f) ink else 0xFFC9D1DD.toInt()
+        val inkColor = when {
+            session.inkFrac <= 0.001f -> 0xFFC9D1DD.toInt()
+            session.inkFrac < 0.22f -> 0xFFE5484D.toInt()
+            else -> ink
+        }
         drawPencil(c, cx0 + dp * 20f, inkY + dp * 2.5f, dp * 5f, inkColor)
         val inkX = cx0 + dp * 30f
         val inkW = barW - dp * 14f

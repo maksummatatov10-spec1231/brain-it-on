@@ -372,7 +372,8 @@ class Painter {
         while (i < objects.size) {
             val o = objects[i]
             i++
-            if (o.isStatic || o.body == null) continue
+            // ink strokes are static bodies but must still be drawn
+            if (o.body == null || (o.isStatic && !o.isStroke)) continue
             val x = o.posX()
             val y = o.posY()
             if (x < -2.5f || x > 13.3f || y < -2f || y > top) continue
