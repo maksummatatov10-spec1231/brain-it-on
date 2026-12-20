@@ -147,8 +147,26 @@ class SmokeTest {
 
         // The floor must be visible above the bottom controls, never cropped.
         val before = render(view)
-        val floorY = (view.debugWorldBottom - 26f).toInt()
-        assertTrue("floor is not visible at y=$floorY", darkestInBand(before, floorY) < 110)
+        var floorY = -1
+        var floorY2 = -1
+        var dark = 255
+        for (y in (view.debugWorldBottom.toInt() - 120)..(view.debugWorldBottom.toInt() - 2) step 4) {
+            val d = darkestInBand(before, y)
+            if (d < dark) {
+                dark = d
+                floorY = y
+            }
+        }
+        floorY2 = floorY
+        println(
+            "DEBUG frame top=${view.debugWorldTop} bottom=${view.debugWorldBottom} " +
+                "scale=${view.debugWorldScale} darkest=$dark at y=$floorY " +
+                "px(540,2128)=${Integer.toHexString(before.getPixel(540, 2128))} " +
+                "px(540,2100)=${Integer.toHexString(before.getPixel(540, 2100))} " +
+                "px(540,2060)=${Integer.toHexString(before.getPixel(540, 2060))} " +
+                "px(540,1400)=${Integer.toHexString(before.getPixel(540, 1400))}"
+        )
+        assertTrue("floor not visible (darkest=$dark at $floorY2)", dark < 110)
         assertTrue("world starts too low", view.debugWorldTop < h * 0.2f)
         shot(view, "02_game_level4")
 

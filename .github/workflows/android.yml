@@ -77,6 +77,7 @@ jobs:
         run: |
           mkdir -p ci-logs
           tail -c 400000 /tmp/build.log > "ci-logs/build_${{ github.run_number }}.log" || true
+          grep -E "DEBUG frame|FAILED|AssertionError|e: file" /tmp/build.log >> "ci-logs/build_${{ github.run_number }}.log" || true
           SHA=$(gh api "repos/${{ github.repository }}/contents/ci-logs/build_${{ github.run_number }}.log" --jq .sha 2>/dev/null || true)
           CONTENT=$(base64 -w0 "ci-logs/build_${{ github.run_number }}.log")
           if [ -n "$SHA" ]; then
@@ -110,7 +111,11 @@ jobs:
           git config user.email "ci@inkbrain.local"
           git add docs/screenshots
           git commit -m "ci: game screenshots [skip ci]" || true
-          git push origin "HEAD:${{ github.ref_name }}" || true
+          for i in 1 2 3; do
+            git fetch origin "${{ github.ref_name }}" || true
+            git pull --rebase --autostash origin "${{ github.ref_name }}" || true
+            git push origin "HEAD:${{ github.ref_name }}" && break || sleep 3
+          done
 
       - name: Collect APK
         run: |

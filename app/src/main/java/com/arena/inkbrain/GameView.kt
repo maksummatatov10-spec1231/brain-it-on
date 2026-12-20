@@ -573,6 +573,8 @@ class GameView(context: Context) : View(context) {
 
     internal val debugWorldBottom: Float get() = wBottom
 
+    internal val debugWorldScale: Float get() = wScale
+
     internal val debugWorldTop: Float get() = wTop
 
     private fun goto(target: Screen) {
