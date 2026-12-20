@@ -566,19 +566,23 @@ class Ui(private val context: Context, private val prefs: Prefs) {
             px + dp * 4f, pipY, dp * 12f, if (session.strokesUsed > level.maxShapes) 0xFFE5484D.toInt() else inkSoft, true
         )
 
-        // pencil budget: a tiny pencil + a bar right under the timer bar
-        val inkY = barY + dp * 9.5f
+        // pencil budget: sits in the resource row next to the shape pips
         val inkColor = when {
             session.inkFrac <= 0.001f -> 0xFFC9D1DD.toInt()
             session.inkFrac < 0.22f -> 0xFFE5484D.toInt()
             else -> ink
         }
-        drawPencil(c, cx0 + dp * 20f, inkY + dp * 2.5f, dp * 5f, inkColor)
-        val inkX = cx0 + dp * 30f
-        val inkW = barW - dp * 14f
-        round(c, inkX, inkY, inkW, dp * 5f, dp * 2.5f, 0x1A000000)
+        val inkRight = cx0 + cw - dp * 102f
+        val inkX = cx0 + dp * 152f
+        val inkW = max(dp * 40f, inkRight - inkX)
+        fill.shader = null
+        fill.alpha = 255
+        fill.color = 0x1A000000
+        c.drawCircle(inkX - dp * 9f, pipY, dp * 5.5f, fill)
+        drawPencil(c, inkX - dp * 9f, pipY, dp * 4.2f, if (inkColor == ink) 0xFFFFFFFF.toInt() else inkColor)
+        round(c, inkX, pipY - dp * 3f, inkW, dp * 6f, dp * 3f, 0x1A000000)
         if (session.inkFrac > 0.003f) {
-            round(c, inkX, inkY, max(dp * 5f, inkW * session.inkFrac), dp * 5f, dp * 2.5f, inkColor)
+            round(c, inkX, pipY - dp * 3f, max(dp * 6f, inkW * session.inkFrac), dp * 6f, dp * 3f, inkColor)
         }
 
         // right side: timer text
