@@ -1,1 +1,0 @@
-    <failure message="java.lang.AssertionError: released ink does not fall (before=0.0, after=3.2367318)" type="java.lang.AssertionError">java.lang.AssertionError: released ink does not fall (before=0.0, after=3.2367318)
