@@ -1,1 +1,0 @@
-    <failure message="java.lang.AssertionError: only 1/24 levels have a working hint" type="java.lang.AssertionError">java.lang.AssertionError: only 1/24 levels have a working hint
