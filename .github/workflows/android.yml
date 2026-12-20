@@ -36,6 +36,8 @@ jobs:
           path: |
             ~/.gradle/wrapper
             ~/.gradle/caches
+            ~/.m2/repository
+            ~/.cache/robolectric
             .gradle
             app/build
           key: ink-${{ runner.os }}-${{ hashFiles('app/src/**', '**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
@@ -99,6 +101,8 @@ jobs:
           path: |
             ~/.gradle/wrapper
             ~/.gradle/caches
+            ~/.m2/repository
+            ~/.cache/robolectric
             .gradle
             app/build
           key: ink-${{ runner.os }}-${{ hashFiles('app/src/**', '**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}

@@ -37,7 +37,7 @@ class MainActivity : Activity() {
         setContentView(view)
     }
 
-    private fun hideSystemUi() {
+    private fun hideSystemUi() = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             window.setDecorFitsSystemWindows(false)
             window.insetsController?.let { controller ->

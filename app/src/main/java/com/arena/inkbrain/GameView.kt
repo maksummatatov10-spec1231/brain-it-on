@@ -126,7 +126,7 @@ class GameView(context: Context) : View(context) {
 
         update(dt)
         render(canvas, dt)
-        postInvalidateOnAnimation()
+        if (isAttachedToWindow) postInvalidateOnAnimation()
     }
 
     private fun update(dt: Float) {
@@ -512,6 +512,19 @@ class GameView(context: Context) : View(context) {
         if (idx < 0 || idx + 1 >= levels.size) return null
         return levels[idx + 1].id
     }
+
+    // ------------------------------------------------------------------ test hooks
+    // (used by the Robolectric smoke test that renders real screenshots in CI)
+
+    internal val debugScreen: Screen get() = screen
+
+    internal fun debugOpenLevel(id: Int) = openLevel(id)
+
+    internal fun debugTap(id: String) = handleButton(id, width / 2f, height / 2f)
+
+    internal fun debugButtonIds(): List<String> = buttons.map { it.id }
+
+    internal fun debugSession(): LevelSession? = session
 
     private fun goto(target: Screen) {
         if (target == screen) return
