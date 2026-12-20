@@ -27,22 +27,27 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Cache Gradle + incremental build outputs
+      # 1) stable cache: Gradle distribution + dependency jars (changes almost never)
+      - name: Cache Gradle distribution and libs
         uses: actions/cache@v4
         with:
           path: |
-            ~/.gradle/caches
             ~/.gradle/wrapper
-            ~/.android
+            ~/.gradle/caches
+          key: gradle-dist-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
+          restore-keys: gradle-dist-${{ runner.os }}-
+
+      # 2) rolling cache: previous build outputs -> incremental Kotlin compile
+      - name: Cache incremental build outputs
+        uses: actions/cache@v4
+        with:
+          path: |
             .gradle
             app/build
-          key: gradle-${{ runner.os }}-${{ github.ref_name }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', 'app/src/**') }}
+          key: build-${{ runner.os }}-${{ github.ref_name }}-${{ hashFiles('app/src/**', '**/*.gradle.kts', 'gradle.properties') }}
           restore-keys: |
-            gradle-${{ runner.os }}-${{ github.ref_name }}-
-            gradle-${{ runner.os }}-
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+            build-${{ runner.os }}-${{ github.ref_name }}-
+            build-${{ runner.os }}-
 
       - name: Build debug and release APKs
         env:
@@ -53,8 +58,7 @@ jobs:
           chmod +x ./gradlew
           set -o pipefail
           # single variant + no lint + build cache + in-process kotlinc = fast warm builds
-          ./gradlew --console=plain --build-cache --parallel --stacktrace \
-            :app:assembleRelease -x lintVitalRelease -x lintVitalAnalyzeRelease 2>&1 | tee /tmp/build.log
+          ./gradlew --console=plain --build-cache --parallel :app:assembleRelease 2>&1 | tee /tmp/build.log
 
       # The build runs in the cloud; this puts compiler errors back into the repo so
       # they can be read without the web UI.
