@@ -341,7 +341,11 @@ class SmokeTest {
                 "points=${s.currentPoints.size} objects=${s.engine.objects.size} " +
                 "boardTop=${view.debugWorldTop} bottom=${view.debugWorldBottom} scale=${view.debugWorldScale}"
         )
-        assertTrue("ink was not consumed", s.inkSpent > s.level.ink)
+        assertTrue(
+            "ink was not consumed: spent=${s.inkSpent} ink=${s.level.ink} used=${s.strokesUsed} " +
+                "state=${s.state} pts=${s.currentPoints.size} objs=${s.engine.objects.size}",
+            s.inkSpent > s.level.ink
+        )
         assertTrue("pencil star must be lost", !s.inkOk)
         assertTrue("the stroke itself must still exist", s.strokesUsed == 1)
 
@@ -380,7 +384,11 @@ class SmokeTest {
         println("DEBUG px(560,1144)=${Integer.toHexString(bmp.getPixel(560, 1144))} px(530,1122)=${Integer.toHexString(bmp.getPixel(530, 1122))}")
         val px = bmp.getPixel(560, 1140)
         val lum = (Color.red(px) * 30 + Color.green(px) * 59 + Color.blue(px) * 11) / 100
-        assertTrue("live stroke is not opaque (lum=$lum)", lum < 90)
+        assertTrue(
+            "live stroke is not opaque (lum=$lum, objs=${s.engine.objects.size}, " +
+                "boxes=${live.boxes.size}, path=${live.pathLocal?.size})",
+            lum < 90
+        )
 
         // and it already blocks the world: a falling object must not pass through
         val before = live.boxes.size
