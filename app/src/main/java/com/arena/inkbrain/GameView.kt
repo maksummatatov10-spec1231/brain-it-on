@@ -179,7 +179,7 @@ class GameView(context: Context) : View(context) {
         val scale = w / LevelRepo.WORLD_WIDTH
         val worldH = h / scale
 
-        painter.drawBackground(canvas, w, h, t, scale)
+        painter.drawBackground(canvas, w, h, t)
 
         when (screen) {
             Screen.MENU -> {

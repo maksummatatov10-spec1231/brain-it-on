@@ -189,7 +189,7 @@ class Painter {
                         canvas.drawLine(x, bottom, x + o.zh, bottom + o.zh, line)
                         x += 0.42f
                     }
-                    line.color = 0x99E5484D
+                    line.color = 0x99E5484D.toInt()
                     line.strokeWidth = 0.045f
                     canvas.drawRect(left, bottom, left + o.zw, bottom + o.zh, line)
                 }
@@ -376,7 +376,7 @@ class Painter {
                 yy += 0.22f
             }
         } else if (o.mat == Mat.ICE) {
-            line.color = 0x99FFFFFF
+            line.color = 0x99FFFFFF.toInt()
             line.strokeWidth = 0.025f
             canvas.drawLine(-b[2] * 0.7f, -b[3] * 0.2f, b[2] * 0.1f, b[3] * 0.55f, line)
             canvas.drawLine(-b[2] * 0.2f, -b[3] * 0.55f, b[2] * 0.5f, b[3] * 0.1f, line)
