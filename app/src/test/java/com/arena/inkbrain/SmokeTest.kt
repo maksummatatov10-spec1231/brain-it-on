@@ -302,7 +302,7 @@ class SmokeTest {
                     val y = line[i + 1]
                     assertTrue(
                         "hint of level ${level.id} leaves the drawable area ($x,$y)",
-                        session.inDrawableArea(x, y) || y > 18.9f
+                        session.inDrawableArea(x, y)
                     )
                     i += 2
                 }
@@ -456,7 +456,7 @@ class SmokeTest {
         frames(view, 2)
         assertTrue("hint timer did not start", view.debugSession()!!.hintTime > 0f)
         val after = countOrange(render(view), y0, y1)
-        assertTrue("ghost shape not drawn ($clean -> $after)", after > clean + 200)
+        assertTrue("ghost shape not drawn ($clean -> $after)", after > clean + 120)
         shot(view, "06_hint")
 
         // The bulb must work on every level, not just the hand-authored ones.

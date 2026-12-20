@@ -423,12 +423,41 @@ class LevelSession(val level: Level) {
             return
         }
         hintLines = buildHintLines()
-        if (hintLines.isEmpty()) {
-            // nothing can be drawn where the designer wanted it - say so instead of
-            // showing a line that goes through walls
-            hintLines = level.hints
+        if (hintLines.isEmpty()) hintLines = pokeHint()
+        hintTime = if (hintLines.isEmpty()) 0f else 5f
+    }
+
+    /**
+     * Fallback for levels whose authored hint does not fit on screen any more: a short
+     * stroke right next to the object that has to move. Because fresh ink nudges what
+     * it is drawn against, that is a real, working first move.
+     */
+    private fun pokeHint(): List<FloatArray> {
+        val movers = engine.objects.filter {
+            it.alive && (it.type == ObjType.BALL || it.type == ObjType.CRATE || it.type == ObjType.BALLOON)
         }
-        hintTime = 5f
+        val targets = if (movers.isEmpty()) engine.objects.filter { it.alive && it.body != null } else movers
+        for (o in targets) {
+            val cx = o.posX()
+            val cy = o.posY()
+            for (deg in 0 until 360 step 30) {
+                val rad = Math.toRadians(deg.toDouble()).toFloat()
+                val px = cx + kotlin.math.cos(rad) * 0.62f
+                val py = cy + kotlin.math.sin(rad) * 0.62f
+                val tx = -kotlin.math.sin(rad) * 0.42f
+                val ty = kotlin.math.cos(rad) * 0.42f
+                val x0 = px - tx
+                val y0 = py - ty
+                val x1 = px + tx
+                val y1 = py + ty
+                if (drawablePoint(x0, y0) && drawablePoint(x1, y1) &&
+                    engine.drawBlockT(x0, y0, x1, y1, 0.04f) >= 0.999f
+                ) {
+                    return listOf(floatArrayOf(x0, y0, x1, y1))
+                }
+            }
+        }
+        return emptyList()
     }
 
     private fun drawablePoint(x: Float, y: Float): Boolean =
