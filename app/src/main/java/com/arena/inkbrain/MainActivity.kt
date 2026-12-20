@@ -32,8 +32,17 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemUi()
-        val view = GameView(this)
-        gameView = view
+        // Never let a device-specific renderer/audio problem turn into a crash loop:
+        // if the game view cannot be created we show a readable fallback screen.
+        val view = runCatching { GameView(this) }.getOrElse { error ->
+            val text = android.widget.TextView(this)
+            text.text = "InkBrain не смог запуститься на этом устройстве.\n\n" +
+                (error.message ?: error.javaClass.simpleName)
+            text.textSize = 16f
+            text.setPadding(48, 240, 48, 48)
+            text
+        }
+        if (view is GameView) gameView = view
         setContentView(view)
     }
 
