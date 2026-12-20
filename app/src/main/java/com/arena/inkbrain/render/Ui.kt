@@ -44,6 +44,11 @@ class Ui(private val context: Context, private val prefs: Prefs) {
     private var wrappedWidth: Float = 0f
     private val wrappedLines = ArrayList<String>(3)
     private var heightPx = 0f
+    private var hudShapesA = -1
+    private var hudShapesB = -1
+    private var hudShapesText = ""
+    private var hudLevelId = -1
+    private var hudLevelText = ""
     private val btnPool = HashMap<String, Btn>(32)
     private val frameButtons = ArrayList<Btn>(32)
 
@@ -508,8 +513,13 @@ class Ui(private val context: Context, private val prefs: Prefs) {
             c.drawCircle(px + dp * 5f, pipY, dp * 5f, fill)
             px += dp * 15f
         }
+        val shapesLabel = if (hudShapesA != session.strokesUsed || hudShapesB != level.maxShapes) {
+            hudShapesA = session.strokesUsed
+            hudShapesB = level.maxShapes
+            s("hud_shapes", hudShapesA, hudShapesB).also { hudShapesText = it }
+        } else hudShapesText
         labelLeft(
-            c, s("hud_shapes", session.strokesUsed, level.maxShapes),
+            c, shapesLabel,
             px + dp * 4f, pipY, dp * 12f, if (session.strokesUsed > level.maxShapes) 0xFFE5484D.toInt() else inkSoft, true
         )
 
@@ -522,7 +532,11 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         text.textAlign = Paint.Align.CENTER
         text.textSize = dp * 10f
         text.color = inkSoft
-        c.drawText(s("level_label", level.id), cx0 + cw - dp * 32f, cy0 + dp * 56f, text)
+        if (hudLevelId != level.id) {
+            hudLevelId = level.id
+            hudLevelText = s("level_label", level.id)
+        }
+        c.drawText(hudLevelText, cx0 + cw - dp * 32f, cy0 + dp * 56f, text)
 
         // buttons
         val bs = dp * 44f

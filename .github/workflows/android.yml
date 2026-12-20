@@ -51,7 +51,19 @@ jobs:
           chmod +x ./gradlew
           set -o pipefail
           # single variant + no lint + build cache + in-process kotlinc = fast warm builds
-          ./gradlew --console=plain --build-cache --parallel :app:assembleRelease 2>&1 | tee /tmp/build.log
+          set +e
+          T0=$(date +%s)
+          # offline first: everything is in the restored ~/.gradle cache, no network round-trips
+          ./gradlew --offline --console=plain --build-cache :app:assembleRelease > /tmp/build.log 2>&1
+          RC=$?
+          if [ $RC -ne 0 ] && grep -qE "No cached version|Could not resolve|offline mode" /tmp/build.log; then
+            echo "--- offline resolution failed, retrying online ---" | tee -a /tmp/build.log
+            ./gradlew --console=plain --build-cache :app:assembleRelease > /tmp/build.log 2>&1
+            RC=$?
+          fi
+          echo "gradle took $(( $(date +%s) - T0 ))s (rc=$RC)" | tee -a /tmp/build.log
+          cat /tmp/build.log
+          exit $RC
 
       # The build runs in the cloud; this puts compiler errors back into the repo so
       # they can be read without the web UI.

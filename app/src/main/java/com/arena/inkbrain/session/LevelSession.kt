@@ -46,6 +46,7 @@ class LevelSession(val level: Level) {
     private var insideTimer = 0f
     private var trailTick = 0
     private var cachedGoalRect: FloatArray? = null
+    private val targets = ArrayList<GObj>(4)
     private val touchTimers = HashMap<GObj, Float>()
 
     init {
@@ -81,6 +82,10 @@ class LevelSession(val level: Level) {
         insideTimer = 0f
         touchTimers.clear()
         cachedGoalRect = engine.zoneRect(level.zoneTag)
+        targets.clear()
+        for (o in engine.objects) {
+            if (o.tag == level.goalTag && o.type != com.arena.inkbrain.model.ObjType.PIVOT) targets.add(o)
+        }
     }
 
     val maxTotalStrokes: Int get() = level.maxShapes + 4
@@ -329,7 +334,6 @@ class LevelSession(val level: Level) {
 
             GoalType.IN_ZONE, GoalType.ALL_IN_ZONE -> {
                 val rect = cachedGoalRect ?: e.objectRect(level.zoneTag) ?: return false
-                val targets = e.bodiesWithTag(level.goalTag)
                 if (targets.isEmpty()) return false
                 var allInside = true
                 var anyInside = false
@@ -382,9 +386,9 @@ class LevelSession(val level: Level) {
             }
 
             GoalType.HOLD -> {
-                val rect = e.zoneRect(level.zoneTag) ?: return false
+                val rect = cachedGoalRect ?: e.zoneRect(level.zoneTag) ?: return false
                 var held = false
-                for (o in e.bodiesWithTag(level.goalTag)) {
+                for (o in targets) {
                     if (o.posX() > rect[0] && o.posX() < rect[0] + rect[2] &&
                         o.posY() > rect[1] && o.posY() < rect[1] + rect[3] && vlen(o) < 1.2f
                     ) held = true
