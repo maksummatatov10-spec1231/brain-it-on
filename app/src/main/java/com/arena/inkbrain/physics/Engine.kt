@@ -437,6 +437,39 @@ class Engine {
         g.pathLocal = flat
         b.userData = g
         objects.add(g)
+
+        // Finish a stroke next to an object and it gets a friendly nudge, like the
+        // real game where the ink physically shoves things it is drawn against.
+        // Without this a ball resting on a flat ledge could never be moved at all.
+        for (o in objects) {
+            if (!o.alive || o.isStroke || o.body == null || o.isStatic) continue
+            when (o.type) {
+                ObjType.GOAL, ObjType.NODRAW, ObjType.PIVOT, ObjType.NOTE, ObjType.MAGNET -> continue
+                else -> {}
+            }
+            val bb = o.body ?: continue
+            val ox = o.posX()
+            val oy = o.posY()
+            var minD = 1e9f
+            for (p in pts) {
+                val ddx = p.x - ox
+                val ddy = p.y - oy
+                val dd = sqrt(ddx * ddx + ddy * ddy)
+                if (dd < minD) minD = dd
+            }
+            val reach = o.boundRadius() + 0.5f
+            if (minD > reach) continue
+            var dx = ox - cx
+            var dy = oy - cy
+            var d = sqrt(dx * dx + dy * dy)
+            if (d < 1e-3f) {
+                dx = 0f
+                dy = 1f
+                d = 1f
+            }
+            val k = bb.mass * 2.1f * (1f - minD / reach).coerceIn(0.15f, 1f)
+            bb.applyLinearImpulse(Vec2(dx / d * k, dy / d * k), bb.worldCenter, true)
+        }
         return g
     }
 
