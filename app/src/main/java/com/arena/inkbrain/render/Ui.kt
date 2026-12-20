@@ -43,6 +43,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
     private var wrappedSource: String = ""
     private var wrappedWidth: Float = 0f
     private val wrappedLines = ArrayList<String>(3)
+    private var heightPx = 0f
     private val btnPool = HashMap<String, Btn>(32)
     private val frameButtons = ArrayList<Btn>(32)
 
@@ -371,6 +372,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         cards: List<LevelCard>, scroll: Float, totalStars: Int, maxStars: Int
     ): List<Btn> {
         lastCanvas = c
+        heightPx = h
         val btns = beginFrame()
         c.save()
         c.translate(0f, -scroll)
@@ -392,9 +394,11 @@ class Ui(private val context: Context, private val prefs: Prefs) {
                 c.drawText(s(packKey), item.x, item.y - dp * 18f, text)
                 text.textAlign = Paint.Align.CENTER
             }
+            val r = item.rect
+            // cull cards that are outside the viewport (cheap frames while scrolling)
+            if (r.bottom + scroll < -dp * 80f || r.top + scroll > heightPx + 80f * dp) continue
             val stars = prefs.stars(lv.id)
             val locked = !prefs.unlockAll && stars == 0 && lv.id > prefs.lastLevelId
-            val r = item.rect
             // card body
             round(c, r.left, r.top + dp * 3f, r.width(), r.height(), dp * 18f, 0x1F000000)
             round(c, r.left, r.top, r.width(), r.height(), dp * 18f, if (locked) 0xCCFFFFFF.toInt() else card)
