@@ -325,7 +325,9 @@ class Engine {
             }
 
             ObjType.GOAL, ObjType.NODRAW, ObjType.NOTE -> {
-                val g = GObj(o.type, null, o.mat, o.tag)
+                // zones have no body; they still need a usable tag for lookups
+                val zoneTag = o.tag.ifEmpty { if (o.type == ObjType.GOAL) "goal" else "nodraw" }
+                val g = GObj(o.type, null, o.mat, zoneTag)
                 g.zx = o.x
                 g.zy = o.y
                 g.zw = o.w
@@ -566,7 +568,9 @@ class Engine {
 
     // ------------------------------------------------------------------ queries
 
-    fun zone(tag: String): GObj? = objects.firstOrNull { it.type == ObjType.GOAL && it.tag == tag && it.alive }
+    fun zone(tag: String): GObj? =
+        objects.firstOrNull { it.type == ObjType.GOAL && it.tag == tag && it.alive }
+            ?: objects.firstOrNull { it.type == ObjType.GOAL && it.alive }
 
     /** left, bottom, width, height in world space */
     fun zoneRect(tag: String): FloatArray? {
