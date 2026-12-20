@@ -556,9 +556,9 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         val a = (alpha * 255).toInt().coerceIn(0, 255)
         if (a <= 2) return
         val cw = w * 0.78f
-        val chh = h * 0.1f
+        val chh = h * 0.086f
         val x = (w - cw) / 2f
-        val y = h * 0.42f
+        val y = h * 0.155f
         round(c, x, y, cw, chh, dp * 20f, Color.argb((a * 0.95f).toInt(), 25, 30, 45))
         text.textAlign = Paint.Align.CENTER
         text.textSize = dp * 16f

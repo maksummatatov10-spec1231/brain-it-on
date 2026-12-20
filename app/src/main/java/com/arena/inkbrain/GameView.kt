@@ -68,6 +68,40 @@ class GameView(context: Context) : View(context) {
     private var toastTime = 0f
     private var levelOpenTime = 0f
 
+    // ---------------------------------------------------------------- world view
+    // The level is authored in a 10.8 x 19.2 world. It is fitted between the HUD
+    // and the bottom controls, so the ground is always visible and never sits
+    // behind the buttons (that used to cut the floor off the screen).
+    private val dp = resources.displayMetrics.density
+    private var wScale = 1f
+    private var wOffX = 0f
+    private var wOffY = 0f
+    private var wTop = 0f
+    private var wBottom = 0f
+    private var wLeft = 0f
+    private var wRight = 0f
+
+    private fun layoutWorld(w: Float, h: Float) {
+        val topInset = min(h * 0.5f, dp * 98f)
+        val bottomInset = min(h * 0.4f, dp * 82f)
+        val availH = (h - topInset - bottomInset).coerceAtLeast(h * 0.35f)
+        val scale = min(w / LevelRepo.WORLD_WIDTH, availH / LevelRepo.DESIGN_HEIGHT)
+        wScale = if (scale > 0f) scale else 1f
+        val viewW = w / wScale
+        val viewH = availH / wScale
+        wOffX = (viewW - LevelRepo.WORLD_WIDTH) / 2f
+        wOffY = (viewH - LevelRepo.DESIGN_HEIGHT) / 2f
+        wBottom = h - bottomInset
+        wTop = wBottom - availH
+        val margin = wOffX * wScale
+        wLeft = margin
+        wRight = w - margin
+    }
+
+    private fun toWorldX(x: Float): Float = x / wScale - wOffX
+
+    private fun toWorldY(y: Float): Float = (wBottom - y) / wScale - wOffY
+
     init {
         isFocusable = true
         isClickable = true
@@ -176,8 +210,7 @@ class GameView(context: Context) : View(context) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
-        val scale = w / LevelRepo.WORLD_WIDTH
-        val worldH = h / scale
+        layoutWorld(w, h)
 
         painter.drawBackground(canvas, w, h, t)
 
@@ -200,7 +233,7 @@ class GameView(context: Context) : View(context) {
                 drawPressed(canvas)
             }
 
-            Screen.GAME -> renderGame(canvas, w, h, scale, worldH)
+            Screen.GAME -> renderGame(canvas, w, h)
 
             Screen.SETTINGS -> {
                 sound.playMusic("menu")
@@ -224,22 +257,26 @@ class GameView(context: Context) : View(context) {
         return false
     }
 
-    private fun renderGame(canvas: Canvas, w: Float, h: Float, scale: Float, worldH: Float) {
+    private fun renderGame(canvas: Canvas, w: Float, h: Float) {
         val s = session ?: return
         sound.playMusic("game")
-        if (s.engine.worldHeight != worldH) s.engine.worldHeight = worldH
+        if (s.engine.worldHeight != LevelRepo.DESIGN_HEIGHT) {
+            s.engine.worldHeight = LevelRepo.DESIGN_HEIGHT
+        }
 
+        painter.drawPlayfield(canvas, wLeft, wTop, wRight, wBottom)
         canvas.save()
-        canvas.translate(0f, h)
-        canvas.scale(scale, -scale)
+        canvas.translate(0f, wBottom)
+        canvas.scale(wScale, -wScale)
+        canvas.translate(wOffX, wOffY)
         if (s.shake > 0.01f) {
             canvas.translate(sin(t * 71f) * s.shake * 0.07f, kotlin.math.cos(t * 63f) * s.shake * 0.07f)
         }
-        painter.drawWorld(canvas, s.engine, s, scale, t)
+        painter.drawWorld(canvas, s.engine, s, wScale, t)
         if (s.drawing) painter.drawStrokePreview(canvas, s.currentPoints, t)
         if (s.hintTime > 0f) {
             val a = (255 * min(1f, s.hintTime)).toInt().coerceIn(0, 255)
-            painter.drawHint(canvas, s.level.hints, a)
+            painter.drawHint(canvas, s.level.hints, a, t)
         }
         s.fx.draw(canvas, fxPaint)
         canvas.restore()
@@ -381,9 +418,8 @@ class GameView(context: Context) : View(context) {
     private fun startStroke(x: Float, y: Float) {
         val s = session ?: return
         if (winShown || paused) return
-        val scale = width / LevelRepo.WORLD_WIDTH
-        val wx = x / scale
-        val wy = (height - y) / scale
+        val wx = toWorldX(x)
+        val wy = toWorldY(y)
         if (s.beginStroke(wx, wy)) {
             sound.play("draw", 0.5f, 1.1f)
         } else if (s.lastStrokeError > 0f) {
@@ -393,8 +429,7 @@ class GameView(context: Context) : View(context) {
 
     private fun moveStroke(x: Float, y: Float) {
         val s = session ?: return
-        val scale = width / LevelRepo.WORLD_WIDTH
-        s.moveStroke(x / scale, (height - y) / scale)
+        s.moveStroke(toWorldX(x), toWorldY(y))
     }
 
     private fun endStroke() {
@@ -477,15 +512,14 @@ class GameView(context: Context) : View(context) {
         val level = levels.firstOrNull { it.id == id } ?: return
         levelId = id
         prefs.lastLevelId = id
-        val scale = width / LevelRepo.WORLD_WIDTH
-        val worldH = if (scale > 0f) height / scale else LevelRepo.DESIGN_HEIGHT
+        if (wScale <= 0f) layoutWorld(width.toFloat(), height.toFloat())
         val s = LevelSession(level)
         s.onImpactSound = { strength ->
             if (strength > 0.45f) sound.play("hitHard", 0.30f + strength * 0.45f, 0.95f)
             else sound.play("hitSoft", 0.22f, 0.9f + strength * 0.3f)
         }
         s.onBreakSound = { sound.play("glass", 0.8f) }
-        s.start(worldH)
+        s.start(LevelRepo.DESIGN_HEIGHT)
         session = s
         paused = false
         winShown = false
@@ -499,9 +533,7 @@ class GameView(context: Context) : View(context) {
 
     private fun restartLevel() {
         val s = session ?: return
-        val scale = width / LevelRepo.WORLD_WIDTH
-        val worldH = if (scale > 0f) height / scale else LevelRepo.DESIGN_HEIGHT
-        s.start(worldH)
+        s.start(LevelRepo.DESIGN_HEIGHT)
         lastState = null
         levelOpenTime = 0f
         fadeAlpha = 0.5f
@@ -525,6 +557,22 @@ class GameView(context: Context) : View(context) {
     internal fun debugButtonIds(): List<String> = buttons.map { it.id }
 
     internal fun debugSession(): LevelSession? = session
+
+    /** Fast-forwards the simulation without waiting for real wall clock time. */
+    internal fun debugAdvance(seconds: Float) {
+        var left = seconds
+        while (left > 0f) {
+            val step = min(1f / 60f, left)
+            t += step
+            levelOpenTime += step
+            update(step)
+            left -= step
+        }
+    }
+
+    internal val debugWorldBottom: Float get() = wBottom
+
+    internal val debugWorldTop: Float get() = wTop
 
     private fun goto(target: Screen) {
         if (target == screen) return

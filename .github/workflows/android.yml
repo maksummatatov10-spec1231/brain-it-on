@@ -94,11 +94,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p docs/screenshots
-          cp app/build/screenshots/01_menu.png docs/screenshots/ 2>/dev/null || true
-          cp app/build/screenshots/02_game_level4.png docs/screenshots/ 2>/dev/null || true
-          cp app/build/screenshots/03_game_after_stroke.png docs/screenshots/ 2>/dev/null || true
-          cp app/build/screenshots/04_levels.png docs/screenshots/ 2>/dev/null || true
-          cp app/build/screenshots/06_hint.png docs/screenshots/ 2>/dev/null || true
+          rm -f docs/screenshots/*.png
+          shopt -s nullglob
+          for f in app/build/screenshots/*.png; do
+            base=$(basename "$f")
+            # 540px-wide copies keep the repo light while staying readable
+            if command -v convert >/dev/null; then
+              convert "$f" -resize 540x -quality 92 "docs/screenshots/$base" || cp "$f" "docs/screenshots/$base"
+            else
+              cp "$f" "docs/screenshots/$base"
+            fi
+          done
+          ls -lh docs/screenshots
           git config user.name "inkbrain-ci"
           git config user.email "ci@inkbrain.local"
           git add docs/screenshots

@@ -2,6 +2,7 @@ package com.arena.inkbrain
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -50,6 +51,43 @@ class SmokeTest {
         }
     }
 
+    private fun render(view: View): Bitmap {
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bmp))
+        return bmp
+    }
+
+    /** Brightness of the darkest pixel in a horizontal band (ground / objects must show up). */
+    private fun darkestInBand(bmp: Bitmap, y: Int, x0: Int = 40, x1: Int = 1040): Int {
+        var best = 255
+        var x = x0
+        while (x < x1) {
+            val c = bmp.getPixel(x, y)
+            val lum = (Color.red(c) * 30 + Color.green(c) * 59 + Color.blue(c) * 11) / 100
+            if (lum < best) best = lum
+            x += 8
+        }
+        return best
+    }
+
+    private fun countOrange(bmp: Bitmap, y0: Int, y1: Int): Int {
+        var n = 0
+        var y = y0
+        while (y < y1) {
+            var x = 0
+            while (x < w) {
+                val c = bmp.getPixel(x, y)
+                val r = Color.red(c)
+                val g = Color.green(c)
+                val b = Color.blue(c)
+                if (r > 200 && g in 120..215 && b < 130) n++
+                x += 4
+            }
+            y += 4
+        }
+        return n
+    }
+
     private fun shot(view: View, name: String) {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bmp))
@@ -86,6 +124,7 @@ class SmokeTest {
         assertEquals(24, levels.size)
         for (level in levels) {
             assertTrue("level ${level.id} has no objects", level.objects.isNotEmpty())
+            assertTrue("level ${level.id} has no hint", level.hints.isNotEmpty())
         }
     }
 
@@ -102,12 +141,20 @@ class SmokeTest {
         val view = buildView()
         frames(view, 4)
         view.debugOpenLevel(4)
-        frames(view, 20)
+        view.debugAdvance(2.4f)
+        frames(view, 3)
         assertEquals(Screen.GAME, view.debugScreen)
+
+        // The floor must be visible above the bottom controls, never cropped.
+        val before = render(view)
+        val floorY = (view.debugWorldBottom - 26f).toInt()
+        assertTrue("floor is not visible at y=$floorY", darkestInBand(before, floorY) < 110)
+        assertTrue("world starts too low", view.debugWorldTop < h * 0.2f)
         shot(view, "02_game_level4")
 
-        stroke(view, listOf(700f to 700f, 620f to 900f, 540f to 1100f, 460f to 1300f))
-        frames(view, 25)
+        stroke(view, listOf(700f to 760f, 620f to 960f, 540f to 1160f, 470f to 1330f))
+        view.debugAdvance(0.5f)
+        frames(view, 3)
         assertNotNull(view.debugSession())
         assertEquals(1, view.debugSession()!!.strokesUsed)
         shot(view, "03_game_after_stroke")
@@ -118,6 +165,7 @@ class SmokeTest {
         val view = buildView()
         for (id in 1..24) {
             view.debugOpenLevel(id)
+            view.debugAdvance(1.4f)
             frames(view, 2, sleepMs = 4)
             assertEquals("level $id did not open", Screen.GAME, view.debugScreen)
             if (id == 1 || id == 17 || id == 20 || id == 24) shot(view, "level_$id")
@@ -146,10 +194,27 @@ class SmokeTest {
         val view = buildView()
         frames(view, 3)
         view.debugOpenLevel(4)
-        frames(view, 6)
+        view.debugAdvance(2.4f)
+        val before = render(view)
+        val y0 = view.debugWorldTop.toInt()
+        val y1 = view.debugWorldBottom.toInt()
+        val clean = countOrange(before, y0, y1)
+
         view.debugTap("hint")
-        frames(view, 12)
+        view.debugAdvance(0.25f)
+        frames(view, 2)
         assertTrue("hint timer did not start", view.debugSession()!!.hintTime > 0f)
+        val after = countOrange(render(view), y0, y1)
+        assertTrue("ghost shape not drawn ($clean -> $after)", after > clean + 200)
         shot(view, "06_hint")
+
+        // The bulb must work on every level, not just the hand-authored ones.
+        for (id in 1..24) {
+            view.debugOpenLevel(id)
+            view.debugAdvance(0.3f)
+            frames(view, 1, sleepMs = 0)
+            view.debugTap("hint")
+            assertTrue("no hint on level $id", view.debugSession()!!.hintTime > 0f)
+        }
     }
 }

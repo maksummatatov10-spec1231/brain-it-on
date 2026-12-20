@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PathEffect
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -37,6 +38,13 @@ class Painter {
         strokeJoin = Paint.Join.ROUND
     }
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private var dash: PathEffect? = null
+    private var dashPhase = 1e9f
     private val gradCache = HashMap<Int, Shader>(64)
     private val path = Path()
     private val strokePath = Path()
@@ -156,6 +164,28 @@ class Painter {
         background = bmp
         backgroundW = w
         backgroundH = h
+    }
+
+    /** Soft board behind the play area, so the level reads as one framed scene. */
+    fun drawPlayfield(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
+        fill.shader = null
+        rect.set(left, top + 6f, right, bottom + 10f)
+        fill.color = 0x1A23324E
+        canvas.drawRoundRect(rect, 46f, 46f, fill)
+
+        rect.set(left, top, right, bottom)
+        fill.color = 0xF2FFFFFF.toInt()
+        canvas.drawRoundRect(rect, 46f, 46f, fill)
+
+        // gentle top light + bottom depth, cached gradients
+        fill.shader = cachedLinear(key(77, top, bottom), 0f, top, 0f, top + (bottom - top) * 0.45f, 0x14394863, 0x00394863)
+        canvas.drawRoundRect(rect, 46f, 46f, fill)
+        fill.shader = cachedLinear(key(78, top, bottom), 0f, bottom - (bottom - top) * 0.35f, 0f, bottom, 0x001E2C44, 0x141E2C44)
+        canvas.drawRoundRect(rect, 46f, 46f, fill)
+        fill.shader = null
+        line.color = 0x1F2F4159
+        line.strokeWidth = 3f
+        canvas.drawRoundRect(rect, 46f, 46f, line)
     }
 
     // ---------------------------------------------------------------- world
@@ -532,9 +562,22 @@ class Painter {
         canvas.drawCircle(last.x, last.y, 0.085f, fill)
     }
 
-    fun drawHint(canvas: Canvas, hints: List<FloatArray>, alpha: Int) {
-        line.color = Color.argb(alpha, 255, 178, 60)
-        line.strokeWidth = 0.13f
+    /**
+     * Ghost preview of the intended shape: a dashed line that keeps marching
+     * forward, with a pen dot showing where the stroke starts and where it ends.
+     * The player traces over it with a finger.
+     */
+    fun drawHint(canvas: Canvas, hints: List<FloatArray>, alpha: Int, t: Float) {
+        if (hints.isEmpty() || alpha <= 2) return
+        val phase = t * 0.55f
+        if (kotlin.math.abs(phase - dashPhase) > 0.02f) {
+            dashPhase = phase
+            dash = PathEffect.DashPathEffect(floatArrayOf(0.34f, 0.26f), phase % 0.6f)
+        }
+        val dashEffect = dash
+        hintPaint.pathEffect = dashEffect
+        hintPaint.strokeCap = Paint.Cap.ROUND
+
         var h = 0
         while (h < hints.size) {
             val arr = hints[h]
@@ -547,7 +590,33 @@ class Painter {
                 strokePath.lineTo(arr[i], arr[i + 1])
                 i += 2
             }
-            canvas.drawPath(strokePath, line)
+
+            // soft glow under the dashes
+            hintPaint.color = Color.argb((alpha * 0.30f).toInt(), 255, 196, 84)
+            hintPaint.strokeWidth = 0.34f
+            canvas.drawPath(strokePath, hintPaint)
+
+            // crisp dashes
+            hintPaint.color = Color.argb((alpha * 0.92f).toInt(), 255, 170, 48)
+            hintPaint.strokeWidth = 0.13f
+            canvas.drawPath(strokePath, hintPaint)
+
+            // start dot + finish ring, so the direction is obvious
+            hintPaint.pathEffect = null
+            fill.shader = null
+            fill.color = Color.argb((alpha * 0.85f).toInt(), 255, 170, 48)
+            canvas.drawCircle(arr[0], arr[1], 0.17f, fill)
+            fill.color = Color.argb(alpha, 255, 255, 255)
+            canvas.drawCircle(arr[0], arr[1], 0.08f, fill)
+
+            val ex = arr[arr.size - 2]
+            val ey = arr[arr.size - 1]
+            val pulse = 0.5f + 0.5f * sin(t * 6f)
+            hintPaint.color = Color.argb((alpha * 0.9f).toInt(), 255, 170, 48)
+            hintPaint.strokeWidth = 0.10f
+            canvas.drawCircle(ex, ey, 0.12f + 0.07f * pulse, hintPaint)
+            hintPaint.pathEffect = dashEffect
         }
+        hintPaint.pathEffect = null
     }
 }
