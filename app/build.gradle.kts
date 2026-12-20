@@ -1,0 +1,72 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+val appVersionName = System.getenv("VERSION_NAME") ?: "0.1.0-beta"
+val appVersionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
+
+android {
+    namespace = "com.arena.inkbrain"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.arena.inkbrain"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = appVersionCode
+        versionName = appVersionName
+        resourceConfigurations += listOf("en", "ru")
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file(project.findProperty("INKBRAIN_STORE_FILE") as String? ?: "../keystore/inkbrain.p12")
+            storePassword = project.findProperty("INKBRAIN_STORE_PASSWORD") as String? ?: "inkbrain-beta"
+            keyAlias = project.findProperty("INKBRAIN_KEY_ALIAS") as String? ?: "inkbrain"
+            keyPassword = project.findProperty("INKBRAIN_KEY_PASSWORD") as String? ?: "inkbrain-beta"
+            storeType = "PKCS12"
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("release")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+
+    packaging {
+        resources {
+            excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.kotlin_module")
+        }
+    }
+}
+
+dependencies {
+    implementation("org.jbox2d:jbox2d-library:2.2.1.1")
+}

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">InkBrain</string>
+    <string name="app_tagline">Рисуй. Бросай. Решай.</string>
+
+    <string name="menu_play">Играть</string>
+    <string name="menu_continue">Продолжить</string>
+    <string name="menu_levels">Уровни</string>
+    <string name="menu_settings">Настройки</string>
+    <string name="menu_beta">бета</string>
+    <string name="menu_stars_total">%1$d / %2$d звёзд</string>
+
+    <string name="pack_basics">Основы</string>
+    <string name="pack_materials">Материалы</string>
+    <string name="pack_mechanics">Механики</string>
+
+    <string name="btn_restart">Заново</string>
+    <string name="btn_menu">Уровни</string>
+    <string name="btn_resume">Продолжить</string>
+    <string name="btn_next">Дальше</string>
+    <string name="btn_retry">Ещё раз</string>
+    <string name="btn_close">Закрыть</string>
+    <string name="btn_hint">Подсказка</string>
+
+    <string name="level_label">Уровень %1$d</string>
+    <string name="hud_shapes">%1$d / %2$d</string>
+    <string name="hud_shapes_label">фигуры</string>
+
+    <string name="win_title">Решено!</string>
+    <string name="win_star_time">Успел по времени</string>
+    <string name="win_star_shapes">Уложился в фигуры</string>
+    <string name="win_best">Лучшее: %1$s</string>
+    <string name="pause_title">Пауза</string>
+
+    <string name="settings_title">Настройки</string>
+    <string name="settings_music">Музыка</string>
+    <string name="settings_sound">Звуки</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_unlock_all">Все уровни открыты</string>
+    <string name="settings_reset">Сбросить прогресс</string>
+    <string name="settings_reset_done">Прогресс сброшен</string>
+    <string name="settings_about">Фанатская бета. Вдохновлено Brain It On!</string>
+
+    <string name="hint_unavailable">Для этого уровня подсказки нет</string>
+    <string name="tap_to_start">Рисуй пальцем</string>
+
+    <string name="goal_1">Нарисуй любую фигуру</string>
+    <string name="goal_2">Доведи мяч до левой стены</string>
+    <string name="goal_3">Опрокинь стакан</string>
+    <string name="goal_4">Помести мяч в стакан</string>
+    <string name="goal_5">Сбей ящик с полки</string>
+    <string name="goal_6">Перекати мяч через пропасть</string>
+    <string name="goal_7">Разбей стекло</string>
+    <string name="goal_8">Поставь ящик в коробку</string>
+    <string name="goal_9">Доведи мяч до цели по льду</string>
+    <string name="goal_10">Отправь мяч в кольцо отскоком</string>
+    <string name="goal_11">Подними тяжёлый камень</string>
+    <string name="goal_12">Дойди до цели, не рисуя в красной зоне</string>
+    <string name="goal_13">Закинь оба мяча в стакан</string>
+    <string name="goal_14">Перебрось мяч через стену</string>
+    <string name="goal_15">Пройди по льду и не упади</string>
+    <string name="goal_16">Доставь ящик, не разбив его</string>
+    <string name="goal_17">Подними ящик шариком</string>
+    <string name="goal_18">Доведи металлический мяч до магнита</string>
+    <string name="goal_19">Опрокинь башню</string>
+    <string name="goal_20">Урони мяч в движущийся стакан</string>
+    <string name="goal_21">Коснись светящегося кольца</string>
+    <string name="goal_22">Удержи мяч на платформе</string>
+    <string name="goal_23">Разбей ледяную стену</string>
+    <string name="goal_24">Финал: наполни стакан</string>
+
+    <string name="goal_25">Прорвись сквозь стеклянную стену</string>
+    <string name="tip_draw">Проведи пальцем — фигура станет твёрдой, когда отпустишь</string>
+    <string name="tip_undo">Кнопка «Заново» очищает поле</string>
+</resources>

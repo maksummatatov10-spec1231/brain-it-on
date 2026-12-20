@@ -1,0 +1,75 @@
+name: Build APK
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Assemble APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Build debug and release APKs
+        env:
+          VERSION_NAME: "0.1.0-beta"
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleRelease
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/InkBrain-0.1.0-beta-debug.apk"
+          cp app/build/outputs/apk/release/app-release.apk "out/InkBrain-0.1.0-beta.apk"
+          ls -lh out
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: inkbrain-apk-${{ github.run_number }}
+          path: out/*.apk
+          retention-days: 90
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: InkBrain ${{ github.ref_name }}
+          body: |
+            ## InkBrain ${{ github.ref_name }} (beta)
+
+            Physics drawing puzzle inspired by *Brain It On!* — 24 levels, jBox2D physics,
+            ink-drawn rigid bodies, ice/rubber/glass materials, magnets, balloons, moving cups.
+
+            **Install:** download `InkBrain-0.1.0-beta.apk` and open it on your phone
+            (allow "install unknown apps" for your file manager/browser).
+
+            Debug build with a different package id (`com.arena.inkbrain.debug`) is attached too.
+          files: out/*.apk
+          prerelease: true
+          generate_release_notes: true
