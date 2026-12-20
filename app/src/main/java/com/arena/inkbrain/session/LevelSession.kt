@@ -325,19 +325,22 @@ class LevelSession(val level: Level) {
     // ------------------------------------------------------------------ update
 
     /**
-     * Fixed timestep: the world always advances in 1/120 s slices, no matter how the
-     * frame times of the device look. This removes the micro-freezes and keeps the
-     * motion of the ball smooth and predictable.
+     * Fixed timestep: the world advances in fixed slices, no matter how the frame times
+     * of the device look. 60 Hz with interpolation is half the physics work of 120 Hz and
+     * still perfectly smooth, and the step budget keeps a heavy collision frame from
+     * snowballing into a freeze.
      */
     fun update(dt: Float) {
-        accum += dt.coerceIn(0f, 0.12f)
+        accum += dt.coerceIn(0f, 0.1f)
         var guard = 0
-        while (accum >= STEP && guard < 14) {
+        while (accum >= STEP && guard < MAX_STEPS) {
             fixedStep(STEP)
             accum -= STEP
             guard++
         }
-        if (guard >= 14) accum = 0f
+        if (accum > STEP * MAX_STEPS) accum = 0f
+        // draw between the last two physics states instead of stepping more often
+        engine.interpolate((accum / STEP).coerceIn(0f, 1f))
 
         shake = max(0f, shake - dt * 2.4f)
         hintTime = max(0f, hintTime - dt)
@@ -615,6 +618,7 @@ class LevelSession(val level: Level) {
     }
 
     companion object {
-        const val STEP = 1f / 120f
+        const val STEP = 1f / 60f
+        const val MAX_STEPS = 3
     }
 }

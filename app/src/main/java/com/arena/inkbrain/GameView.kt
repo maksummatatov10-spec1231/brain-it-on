@@ -90,7 +90,16 @@ class GameView(context: Context) : View(context) {
     private val boardRect = RectF()
     private val boardCorner = dp * 16f
 
+    private var laidOutW = -1f
+    private var laidOutH = -1f
+    private var laidOutLevel = -1f
+
     private fun layoutWorld(w: Float, h: Float, levelHeight: Float = 13f) {
+        // this runs on every frame: the board path is only rebuilt when something moved
+        if (w == laidOutW && h == laidOutH && levelHeight == laidOutLevel) return
+        laidOutW = w
+        laidOutH = h
+        laidOutLevel = levelHeight
         val topInset = min(h * 0.5f, dp * 98f)
         val bottomInset = min(h * 0.4f, dp * 82f)
         val availH = (h - topInset - bottomInset).coerceAtLeast(h * 0.35f)
@@ -513,7 +522,7 @@ class GameView(context: Context) : View(context) {
         val level = levels.firstOrNull { it.id == id } ?: return
         levelId = id
         prefs.lastLevelId = id
-        if (wScale <= 0f) layoutWorld(width.toFloat(), height.toFloat())
+        layoutWorld(width.toFloat(), height.toFloat())
         val s = LevelSession(level)
         s.onImpactSound = { strength ->
             if (strength > 0.45f) sound.play("hitHard", 0.30f + strength * 0.45f, 0.95f)

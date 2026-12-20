@@ -36,6 +36,7 @@ class SoundEngine(private val context: Context, private val prefs: Prefs) {
     private val players = HashMap<String, MediaPlayer>()
     private val lastPlay = HashMap<String, Long>()
     private val volumes = HashMap<String, Float>()
+    private val appliedVolumes = HashMap<String, Float>()
 
     private var track: String? = null
     private var paused = false
@@ -113,18 +114,25 @@ class SoundEngine(private val context: Context, private val prefs: Prefs) {
         ensurePlayer(if (which == "menu") "game" else "menu")
     }
 
+    /**
+     * Music fades. setVolume/isPlaying are binder round-trips, so they only happen when
+     * the level actually moved - not every single frame.
+     */
     fun update(dt: Float) {
         val step = dt * 1.6f
         for ((name, mp) in players) {
             val target = if (name == track && prefs.musicOn && !paused) 0.55f else 0f
             val cur = volumes[name] ?: 0f
-            val next = if (abs(cur - target) < 0.01f) target else
+            val next = if (abs(cur - target) < 0.005f) target else
                 cur + (target - cur).coerceIn(-step, step)
             volumes[name] = next
+            val applied = appliedVolumes[name] ?: -1f
+            if (abs(applied - next) < 0.004f) continue
+            appliedVolumes[name] = next
             runCatching { mp.setVolume(next, next) }
             if (next > 0.02f) {
                 runCatching { if (!mp.isPlaying) mp.start() }
-            } else if (next < 0.02f) {
+            } else {
                 runCatching { if (mp.isPlaying) mp.pause() }
             }
         }

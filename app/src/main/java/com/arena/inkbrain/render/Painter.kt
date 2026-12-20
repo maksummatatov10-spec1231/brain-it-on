@@ -337,15 +337,22 @@ class Painter {
         }
     }
 
-    private fun materialPair(mat: Mat): IntArray = when (mat) {
-        Mat.WOOD -> intArrayOf(0xFFD79A5B.toInt(), 0xFF9A6432.toInt())
-        Mat.STONE -> intArrayOf(0xFF8E9BB0.toInt(), 0xFF5A677D.toInt())
-        Mat.ICE -> intArrayOf(0xFFD7F3FF.toInt(), 0xFF8BCBE8.toInt())
-        Mat.RUBBER -> intArrayOf(0xFFFF9BB0.toInt(), 0xFFE05373.toInt())
-        Mat.GLASS -> intArrayOf(0xFFE8F8FF.toInt(), 0xFFB0DDF2.toInt())
-        Mat.METAL -> intArrayOf(0xFFC7D3E3.toInt(), 0xFF7C8CA6.toInt())
-        Mat.BALLOON -> intArrayOf(0xFFFFB3C6.toInt(), 0xFFEE4F73.toInt())
-        Mat.INK -> intArrayOf(0xFF2C3546.toInt(), 0xFF11161F.toInt())
+    /** Reused pair: no allocation per object per frame. */
+    private val matPair = IntArray(2)
+
+    private fun materialPair(mat: Mat): IntArray {
+        val p = matPair
+        when (mat) {
+            Mat.WOOD -> { p[0] = 0xFFD79A5B.toInt(); p[1] = 0xFF9A6432.toInt() }
+            Mat.STONE -> { p[0] = 0xFF8E9BB0.toInt(); p[1] = 0xFF5A677D.toInt() }
+            Mat.ICE -> { p[0] = 0xFFD7F3FF.toInt(); p[1] = 0xFF8BCBE8.toInt() }
+            Mat.RUBBER -> { p[0] = 0xFFFF9BB0.toInt(); p[1] = 0xFFE05373.toInt() }
+            Mat.GLASS -> { p[0] = 0xFFE8F8FF.toInt(); p[1] = 0xFFB0DDF2.toInt() }
+            Mat.METAL -> { p[0] = 0xFFC7D3E3.toInt(); p[1] = 0xFF7C8CA6.toInt() }
+            Mat.BALLOON -> { p[0] = 0xFFFFB3C6.toInt(); p[1] = 0xFFEE4F73.toInt() }
+            Mat.INK -> { p[0] = 0xFF2C3546.toInt(); p[1] = 0xFF11161F.toInt() }
+        }
+        return p
     }
 
     private fun ensureShadowBitmap(): Bitmap {
@@ -519,23 +526,29 @@ class Painter {
         // original finger origin, so shift the drawing back by the local centre
         canvas.translate(-o.comX, -o.comY)
 
-        strokePath.reset()
-        strokePath.moveTo(pts[0], pts[1])
-        var i = 2
-        while (i < pts.size - 2) {
-            val cx = pts[i]
-            val cy = pts[i + 1]
-            strokePath.quadTo(cx, cy, (cx + pts[i + 2]) / 2f, (cy + pts[i + 3]) / 2f)
-            i += 2
+        // the smoothed outline is cached: a resting stroke must not be re-tessellated
+        // sixty times a second
+        val cp = o.drawPath ?: Path().also { o.drawPath = it }
+        if (o.drawnVersion != o.pathVersion) {
+            cp.rewind()
+            cp.moveTo(pts[0], pts[1])
+            var i = 2
+            while (i < pts.size - 2) {
+                val cx = pts[i]
+                val cy = pts[i + 1]
+                cp.quadTo(cx, cy, (cx + pts[i + 2]) / 2f, (cy + pts[i + 3]) / 2f)
+                i += 2
+            }
+            cp.lineTo(pts[pts.size - 2], pts[pts.size - 1])
+            o.drawnVersion = o.pathVersion
         }
-        strokePath.lineTo(pts[pts.size - 2], pts[pts.size - 1])
 
         line.color = 0xFF171E2B.toInt()
         line.strokeWidth = o.thickness
-        canvas.drawPath(strokePath, line)
+        canvas.drawPath(cp, line)
         line.color = 0x2EA9C4E8
         line.strokeWidth = o.thickness * 0.5f
-        canvas.drawPath(strokePath, line)
+        canvas.drawPath(cp, line)
         canvas.restore()
     }
 

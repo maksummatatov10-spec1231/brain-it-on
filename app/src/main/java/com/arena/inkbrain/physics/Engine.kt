@@ -75,9 +75,34 @@ class GObj(
     val isStatic: Boolean
         get() = body?.type == BodyType.STATIC
 
-    fun posX(): Float = body?.position?.x ?: 0f
-    fun posY(): Float = body?.position?.y ?: 0f
-    fun angle(): Float = body?.angle ?: 0f
+    // Render transform, interpolated between physics steps. Reading it never allocates
+    // (jBox2D's getPosition() hands out a fresh Vec2 on every call).
+    var rx: Float = 0f
+    var ry: Float = 0f
+    var ra: Float = 0f
+
+    // cached render path for ink strokes (rebuilt only when the stroke changes)
+    var drawPath: android.graphics.Path? = null
+    var pathVersion: Int = 0
+    var drawnVersion: Int = -1
+
+    fun posX(): Float = rx
+    fun posY(): Float = ry
+    fun angle(): Float = ra
+
+    /** Copies the live body transform into the render transform. */
+    fun syncRender() {
+        val b = body
+        if (b == null) {
+            rx = 0f
+            ry = 0f
+            ra = 0f
+            return
+        }
+        rx = b.m_sweep.c.x
+        ry = b.m_sweep.c.y
+        ra = b.m_sweep.a
+    }
 
     /** Rough bounding radius, used for goal checks and draw-collision checks. */
     fun boundRadius(): Float {
@@ -97,6 +122,7 @@ class Engine {
     private val fixedBoxes = ArrayList<FloatArray>() // x, y, hx, hy, angle (world space)
     private val toDestroy = ArrayList<GObj>()
     private val pendingBreaks = HashMap<GObj, Float>()
+    private val forceTmp = Vec2()
 
     var level: Level? = null
     var elapsed: Float = 0f
@@ -127,11 +153,15 @@ class Engine {
     }
 
     private fun handleImpulse(a: GObj?, b: GObj?, total: Float) {
-        for (o in arrayOf(a, b)) {
-            if (o == null || !o.alive) continue
-            if (o.mat == Mat.GLASS || o.mat == Mat.ICE) {
-                if (!o.unbreakable) pendingBreaks[o] = (pendingBreaks[o] ?: 0f) + total
+        // no temporary arrays here: this runs for every contact of every step
+        var o = a
+        var n = 0
+        while (n < 2) {
+            if (o != null && o.alive && (o.mat == Mat.GLASS || o.mat == Mat.ICE) && !o.unbreakable) {
+                pendingBreaks[o] = (pendingBreaks[o] ?: 0f) + total
             }
+            o = b
+            n++
         }
         val strength = min(1f, total / 14f)
         if (total > 1.1f) {
@@ -139,6 +169,30 @@ class Engine {
             val x = target.posX()
             val y = target.posY()
             onImpact?.invoke(target, x, y, strength)
+        }
+    }
+
+    /**
+     * Smooths rendering between physics steps: bodies are drawn one step behind, mixed
+     * with the leftover accumulator, so 60 Hz physics still looks smooth at 90/120 Hz.
+     */
+    fun interpolate(alpha: Float) {
+        val a = if (alpha < 0f) 0f else if (alpha > 1f) 1f else alpha
+        var i = 0
+        while (i < objects.size) {
+            val o = objects[i]
+            i++
+            val b = o.body
+            if (b == null) {
+                o.rx = 0f
+                o.ry = 0f
+                o.ra = 0f
+                continue
+            }
+            val sw = b.m_sweep
+            o.rx = sw.c0.x + (sw.c.x - sw.c0.x) * a
+            o.ry = sw.c0.y + (sw.c.y - sw.c0.y) * a
+            o.ra = sw.a0 + (sw.a - sw.a0) * a
         }
     }
 
@@ -152,7 +206,10 @@ class Engine {
         brokenTags.clear()
         this.level = level
         elapsed = 0f
-        for (o in level.objects) createObject(o)
+        for (o in level.objects) {
+            createObject(o)
+        }
+        interpolate(1f)
         // The goal cup must stay intact: glass only shatters on levels that ask for it.
         if (level.goalType != com.arena.inkbrain.model.GoalType.BREAK) {
             for (g in objects) if (g.mat == Mat.GLASS) g.unbreakable = true
@@ -409,7 +466,9 @@ class Engine {
         objects.add(g)
         liveFixX = x
         liveFixY = y
-        liveFixGap = 0.2f
+        liveFixGap = 0.3f
+        g.syncRender()
+        g.pathVersion++
         return g
     }
 
@@ -427,10 +486,11 @@ class Engine {
         val pathDy = y - cyp
         if (pathDx * pathDx + pathDy * pathDy < 1e-6f) return false
         g.pathLocal = p + floatArrayOf(x, y)
+        g.pathVersion++
         // fixtures every ~0.2 m keep the body cheap while still following the finger;
         // very long strokes grow the gap so the fixture count stays bounded
         if (len < liveFixGap) return true
-        liveFixGap = min(2.4f, liveFixGap + 0.014f)
+        liveFixGap = min(2.4f, liveFixGap + 0.03f)
         val ang = atan2(dy, dx)
         val lx = (liveFixX + x) / 2f
         val ly = (liveFixY + y) / 2f
@@ -500,6 +560,8 @@ class Engine {
         nb.isAwake = true
         g.comX = nb.localCenter.x
         g.comY = nb.localCenter.y
+        g.pathVersion++
+        g.syncRender()
     }
 
     private fun nudgeFromStroke(pts: FloatArray) {
@@ -646,7 +708,9 @@ class Engine {
                 val dist = max(0.7f, sqrt(d2))
                 val accel = min(150f, 62f / dist)
                 val force = o.body!!.mass * accel
-                o.body!!.applyForceToCenter(Vec2(dx / dist * force, dy / dist * force))
+                forceTmp.x = dx / dist * force
+                forceTmp.y = dy / dist * force
+                o.body!!.applyForceToCenter(forceTmp)
             }
         }
 
@@ -654,7 +718,9 @@ class Engine {
         for (b in objects) {
             if (b.type != ObjType.BALLOON || !b.alive) continue
             val r = b.circles.firstOrNull()?.get(2) ?: 0.4f
-            b.body?.applyForceToCenter(Vec2(0f, 26f * (r / 0.5f)))
+            forceTmp.x = 0f
+            forceTmp.y = 26f * (r / 0.5f)
+            b.body?.applyForceToCenter(forceTmp)
         }
 
         // kinematic movers
@@ -674,13 +740,15 @@ class Engine {
             if (!o.alive) continue
             o.hitFlash = max(0f, o.hitFlash - d * 3.2f)
             val b = o.body ?: continue
-            val v = b.linearVelocity
+            val v = b.m_linearVelocity
             val sp2 = v.x * v.x + v.y * v.y
             if (sp2 > 900f) {
                 val k = 30f / sqrt(sp2)
-                b.linearVelocity = Vec2(v.x * k, v.y * k)
+                v.x *= k
+                v.y *= k
             }
-            if (abs(b.position.x) > 40f || b.position.y < -30f || b.position.y > 60f) {
+            val c = b.m_sweep.c
+            if (abs(c.x) > 40f || c.y < -30f || c.y > 60f) {
                 if (o.isStroke) queueDestroy(o)
             }
         }
