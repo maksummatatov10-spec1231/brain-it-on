@@ -3,8 +3,10 @@ package com.arena.inkbrain.render
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.PathEffect
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
@@ -41,6 +43,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         textAlign = Paint.Align.CENTER
     }
     private val path = Path()
+    private val dashOutline: PathEffect = DashPathEffect(floatArrayOf(dp * 7f, dp * 6f), 0f)
     private val strCache = HashMap<String, String>()
     private var wrappedSource: String = ""
     private var wrappedWidth: Float = 0f
@@ -364,6 +367,38 @@ class Ui(private val context: Context, private val prefs: Prefs) {
 
         // tagline
         label(c, s("app_tagline"), cx, logoY + w * 0.17f, w * 0.042f, inkSoft)
+
+        // mini vignette: a dashed ink ramp with a ball rolling down it
+        run {
+            val x0 = cx - w * 0.27f
+            val x3 = cx + w * 0.27f
+            val baseY = h * 0.365f
+            val y0 = baseY - h * 0.012f
+            val y1 = baseY + h * 0.026f
+            val y2 = baseY + h * 0.004f
+            val y3 = baseY + h * 0.020f
+            path.reset()
+            path.moveTo(x0, y0)
+            path.cubicTo(cx - w * 0.09f, y1, cx + w * 0.09f, y2, x3, y3)
+            line.color = 0x2E31425E
+            line.strokeWidth = dp * 5f
+            line.pathEffect = dashOutline
+            c.drawPath(path, line)
+            line.pathEffect = null
+
+            val u = (0.5f - 0.5f * cos(t * 1.6f))
+            val inv = 1f - u
+            val px = inv * inv * inv * x0 + 3f * inv * inv * u * (cx - w * 0.09f) +
+                3f * inv * u * u * (cx + w * 0.09f) + u * u * u * x3
+            val py = inv * inv * inv * y0 + 3f * inv * inv * u * y1 +
+                3f * inv * u * u * y2 + u * u * u * y3 - dp * 9f
+            fill.shader = null
+            fill.alpha = 255
+            fill.color = 0xFFF08A2A.toInt()
+            c.drawCircle(px, py, dp * 13f, fill)
+            fill.color = 0x66FFFFFF
+            c.drawCircle(px - dp * 4f, py - dp * 4.5f, dp * 4.5f, fill)
+        }
 
         // beta pill
         val pillW = dp * 64f
@@ -837,9 +872,9 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         button(c, resetBtn, false, dp * 12f)
         btns.add(resetBtn)
 
-        label(c, s("settings_about"), w / 2f, y + chh - dp * 52f, dp * 11f, inkSoft)
+        label(c, s("settings_about"), w / 2f, y + chh - dp * 66f, dp * 11f, inkSoft)
 
-        val close = Btn("close", RectF(w / 2f - dp * 70f, y + chh - dp * 42f, w / 2f + dp * 70f, y + chh - dp * 4f), s("btn_close"))
+        val close = Btn("close", RectF(w / 2f - dp * 70f, y + chh - dp * 52f, w / 2f + dp * 70f, y + chh - dp * 10f), s("btn_close"))
         button(c, close, false, dp * 15f)
         btns.add(close)
         c.restore()

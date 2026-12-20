@@ -280,7 +280,11 @@ class SmokeTest {
         val released = render(view)
         assertTrue("press has no visual feedback", diffCount(idle, pressed) > 400)
         assertTrue("button does not spring back", diffCount(idle, released) < diffCount(idle, pressed))
+        view.debugHoldButton("play")
+        view.debugAdvance(0.22f)
+        frames(view, 2)
         shot(view, "08_pressed")
+        view.debugReleaseButton()
     }
 
     @Test
