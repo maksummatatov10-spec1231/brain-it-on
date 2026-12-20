@@ -334,7 +334,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         text.textAlign = Paint.Align.CENTER
         text.textSize = w * 0.155f
         text.typeface = boldFace
-        text.color = 0x22324A6B
+        text.color = ink
         c.drawText("Ink", cx - w * 0.12f, logoY + bob, text)
         c.drawText("Brain", cx + w * 0.19f, logoY + bob, text)
 

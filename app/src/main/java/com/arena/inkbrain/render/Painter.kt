@@ -45,6 +45,7 @@ class Painter {
         strokeJoin = Paint.Join.ROUND
     }
     private var dash: PathEffect? = null
+    private val dashOutline: PathEffect = DashPathEffect(floatArrayOf(0.22f, 0.16f), 0f)
     private var dashPhase = 1e9f
     private val gradCache = HashMap<Int, Shader>(64)
     private val path = Path()
@@ -226,23 +227,18 @@ class Painter {
                 ObjType.GOAL -> {
                     val left = o.zx - o.zw / 2f
                     val bottom = o.zy - o.zh / 2f
-                    val radius = maxOf(o.zw, o.zh) * 0.9f
-                    fill.shader = cachedRadial(
-                        key(21, radius), 0f, 0f, radius,
-                        Color.argb(86, 255, 200, 90), Color.argb(0, 255, 200, 90)
-                    )
-                    fill.alpha = 255
-                    canvas.save()
-                    canvas.translate(o.zx, o.zy)
-                    canvas.drawCircle(0f, 0f, radius, fill)
-                    canvas.restore()
+                    // flat 2D target: faint fill + dashed outline that pulses
                     fill.shader = null
-                    fill.color = Color.argb(24, 255, 194, 75)
+                    fill.alpha = 255
+                    fill.color = Color.argb(20, 255, 184, 64)
                     rect.set(left, bottom, left + o.zw, bottom + o.zh)
                     canvas.drawRoundRect(rect, 0.16f, 0.16f, fill)
-                    line.color = Color.argb((150 + 90 * pulse).toInt(), 255, 176, 40)
-                    line.strokeWidth = 0.055f
+                    line.alpha = 255
+                    line.color = Color.argb((170 + 70 * pulse).toInt(), 255, 176, 40)
+                    line.strokeWidth = 0.06f
+                    line.pathEffect = dashOutline
                     canvas.drawRoundRect(rect, 0.16f, 0.16f, line)
+                    line.pathEffect = null
                 }
 
                 else -> {}
@@ -497,9 +493,9 @@ class Painter {
         canvas.save()
         canvas.translate(o.posX(), o.posY())
         canvas.rotate(o.angle() * DEG)
-        fill.color = 0x66BFE2F7
-        line.color = 0xD93C6D8C.toInt()
-        line.strokeWidth = 0.035f
+        fill.color = 0x3DBFE2F7
+        line.color = 0xE6386A8C.toInt()
+        line.strokeWidth = 0.042f
         val boxes = o.boxes
         var i = 0
         while (i < boxes.size) {
