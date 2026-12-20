@@ -83,6 +83,7 @@ class SoundEngine(private val context: Context, private val prefs: Prefs) {
             } else if (!paused && musicVolume > 0.005f) {
                 runCatching { if (!mp.isPlaying) mp.start() else Unit }
             }
+            Unit
         }
     }
 
