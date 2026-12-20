@@ -3,6 +3,7 @@ package com.arena.inkbrain.render
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -572,7 +573,7 @@ class Painter {
         val phase = t * 0.55f
         if (kotlin.math.abs(phase - dashPhase) > 0.02f) {
             dashPhase = phase
-            dash = PathEffect.DashPathEffect(floatArrayOf(0.34f, 0.26f), phase % 0.6f)
+            dash = DashPathEffect(floatArrayOf(0.34f, 0.26f), phase % 0.6f)
         }
         val dashEffect = dash
         hintPaint.pathEffect = dashEffect
