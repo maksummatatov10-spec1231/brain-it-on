@@ -1,0 +1,112 @@
+
+Welcome to Gradle 8.7!
+
+Here are the highlights of this release:
+ - Compiling and testing with Java 22
+ - Cacheable Groovy script compilation
+ - New methods in lazy collection properties
+
+For more details see https://docs.gradle.org/8.7/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+Reusing configuration cache.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:preReleaseUnitTestBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:generateReleaseBuildConfig UP-TO-DATE
+> Task :app:checkReleaseAarMetadata UP-TO-DATE
+> Task :app:generateReleaseResValues UP-TO-DATE
+> Task :app:javaPreCompileRelease UP-TO-DATE
+> Task :app:buildKotlinToolingMetadata UP-TO-DATE
+> Task :app:createReleaseCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksRelease UP-TO-DATE
+> Task :app:mapReleaseSourceSetPaths UP-TO-DATE
+> Task :app:javaPreCompileReleaseUnitTest UP-TO-DATE
+> Task :app:generateReleaseResources UP-TO-DATE
+> Task :app:processReleaseMainManifest UP-TO-DATE
+> Task :app:processReleaseManifest UP-TO-DATE
+> Task :app:mergeReleaseShaders UP-TO-DATE
+> Task :app:processReleaseManifestForPackage UP-TO-DATE
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :app:mergeReleaseAssets UP-TO-DATE
+> Task :app:packageReleaseResources UP-TO-DATE
+> Task :app:mergeReleaseResources UP-TO-DATE
+> Task :app:checkReleaseDuplicateClasses UP-TO-DATE
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:desugarReleaseFileDependencies UP-TO-DATE
+> Task :app:mergeReleaseStartupProfile UP-TO-DATE
+> Task :app:parseReleaseLocalResources UP-TO-DATE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:mergeReleaseArtProfile UP-TO-DATE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:compressReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:collectReleaseDependencies UP-TO-DATE
+> Task :app:sdkReleaseDependencyData UP-TO-DATE
+> Task :app:mergeExtDexRelease UP-TO-DATE
+> Task :app:validateSigningRelease UP-TO-DATE
+> Task :app:writeReleaseAppMetadata UP-TO-DATE
+> Task :app:writeReleaseSigningConfigVersions UP-TO-DATE
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseResources UP-TO-DATE
+> Task :app:packageReleaseUnitTestForUnitTest UP-TO-DATE
+> Task :app:optimizeReleaseResources UP-TO-DATE
+> Task :app:generateReleaseUnitTestConfig UP-TO-DATE
+
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/GameView.kt:210:40 Parameter 'dt' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/GameView.kt:314:29 Parameter 'canvas' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/GameView.kt:447:42 Parameter 'x' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/GameView.kt:447:52 Parameter 'y' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/model/Level.kt:106:53 Type mismatch: inferred type is Nothing? but String was expected
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:194:51 Parameter 'session' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:194:74 Parameter 'scale' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Painter.kt:541:63 Parameter 't' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Ui.kt:220:63 Parameter 'dark' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Ui.kt:376:40 Parameter 't' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Ui.kt:442:40 Parameter 't' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Ui.kt:793:29 Parameter 'c' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Ui.kt:793:40 Parameter 'w' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Ui.kt:793:50 Parameter 'h' is never used
+w: file:///home/runner/work/brain-it-on/brain-it-on/app/src/main/java/com/arena/inkbrain/render/Ui.kt:793:60 Parameter 't' is never used
+
+> Task :app:processReleaseJavaRes UP-TO-DATE
+> Task :app:mergeReleaseJavaResource UP-TO-DATE
+> Task :app:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :app:bundleReleaseClassesToRuntimeJar
+> Task :app:bundleReleaseClassesToCompileJar
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics UP-TO-DATE
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:assembleRelease
+> Task :app:createReleaseApkListingFileRedirect UP-TO-DATE
+> Task :app:compileReleaseUnitTestKotlin
+> Task :app:compileReleaseUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processReleaseUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testReleaseUnitTest
+
+com.arena.inkbrain.SmokeTest > gameScreenRendersAndAcceptsInk FAILED
+    java.lang.AssertionError at SmokeTest.kt:151
+
+6 tests completed, 1 failed
+
+> Task :app:testReleaseUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testReleaseUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/brain-it-on/brain-it-on/app/build/reports/tests/testReleaseUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 51s
+51 actionable tasks: 11 executed, 40 up-to-date
+Configuration cache entry reused.
