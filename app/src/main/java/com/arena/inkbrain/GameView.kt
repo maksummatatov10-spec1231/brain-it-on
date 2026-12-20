@@ -498,7 +498,7 @@ class GameView(context: Context) : View(context) {
             return
         }
         s.requestHint()
-        toast(ui.s("btn_hint"))
+        toast(ui.s("hint_toast"))
         sound.play("tap", 0.6f, 1.3f)
     }
 
@@ -576,6 +576,10 @@ class GameView(context: Context) : View(context) {
     internal val debugWorldBottom: Float get() = wBottom
 
     internal val debugWorldScale: Float get() = wScale
+
+    internal val debugOffX: Float get() = wOffX
+
+    internal val debugOffY: Float get() = wOffY
 
     internal val debugWinShown: Boolean get() = winShown
 

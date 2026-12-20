@@ -138,6 +138,15 @@ class LevelSession(val level: Level) {
 
     val maxTotalStrokes: Int get() = level.maxShapes + 4
 
+    /** Test / hint tools: jump straight into the playable state. */
+    fun skipIntro() {
+        if (state == PlayState.INTRO) state = PlayState.PLAYING
+    }
+
+    fun forceStroke(points: List<Vec2>) {
+        if (engine.addStroke(points, Mat.INK, strokesUsed + 1) != null) strokesUsed++
+    }
+
     // ------------------------------------------------------------------ input
 
     fun canDrawAt(x: Float, y: Float): Boolean {

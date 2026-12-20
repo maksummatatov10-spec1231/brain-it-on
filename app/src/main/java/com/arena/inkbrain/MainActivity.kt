@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
@@ -48,12 +49,12 @@ class MainActivity : Activity() {
         if (view is GameView) {
             gameView = view
             val root = FrameLayout(this)
-            root.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             val panel = LevelsPanel(this)
             panel.listener = LevelsPanel.Listener { id -> view.openLevel(id) }
             panel.bind(view.allLevels, { id -> view.starsOf(id) }, { level -> view.isUnlocked(level) })
             panel.visibility = View.GONE
-            val lp = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+            val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             lp.topMargin = (86f * resources.displayMetrics.density).toInt()
             root.addView(panel, lp)
             view.onScreenChange = { screen -> showLevels(screen == Screen.LEVELS) }

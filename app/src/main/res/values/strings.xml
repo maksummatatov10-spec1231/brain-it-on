@@ -73,4 +73,5 @@
     <string name="tip_draw">Swipe to draw — the shape becomes solid when you lift your finger</string>
     <string name="tip_undo">Tap the restart button to wipe the board</string>
     <string name="ink_empty">Out of ink - tap restart</string>
+    <string name="hint_toast">Draw a line like this</string>
 </resources>

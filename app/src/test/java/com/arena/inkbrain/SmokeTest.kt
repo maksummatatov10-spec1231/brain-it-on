@@ -6,7 +6,14 @@ import android.graphics.Color
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.os.Looper
+import androidx.recyclerview.widget.RecyclerView
 import com.arena.inkbrain.model.LevelRepo
+import com.arena.inkbrain.physics.HintSolver
+import com.arena.inkbrain.session.PlayState
+import com.arena.inkbrain.ui.LevelsPanel
+import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -218,21 +225,154 @@ class SmokeTest {
         }
     }
 
+    private fun buildActivityRoot(): Triple<MainActivity, View, GameView> {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val game = activity.debugGameView()!!
+        val root = activity.findViewById<View>(android.R.id.content)
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, w, h)
+        shadowOf(Looper.getMainLooper()).idle()
+        return Triple(activity, root, game)
+    }
+
     @Test
-    fun levelsAndSettingsScreensRender() {
+    fun levelListIsANativeScrollingList() {
+        val (_, root, game) = buildActivityRoot()
+        frames(game, 3)
+        game.debugTap("levels")
+        game.debugAdvance(0.4f)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(400))
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, w, h)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val panel: LevelsPanel = game.parent.let { (it as android.widget.FrameLayout).getChildAt(1) as LevelsPanel }
+        assertEquals(View.VISIBLE, panel.visibility)
+        assertTrue("level grid is empty", panel.list.childCount > 0)
+        panel.alpha = 1f
+        panel.translationY = 0f
+
+        val first = render(root)
+        File("build/screenshots").mkdirs()
+        FileOutputStream(File("build/screenshots/04_levels.png")).use {
+            first.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+
+        // the list must really scroll (RecyclerView fling machinery, not our own math)
+        val before = panel.list.computeVerticalScrollOffset()
+        panel.list.scrollBy(0, 600)
+        shadowOf(Looper.getMainLooper()).idle()
+        root.layout(0, 0, w, h)
+        val after = panel.list.computeVerticalScrollOffset()
+        assertTrue("list did not scroll ($before -> $after)", after > before)
+
+        // settings still renders (canvas)
+        game.debugTap("back")
+        game.debugAdvance(0.2f)
+        game.debugTap("settings")
+        frames(game, 6)
+        assertEquals(Screen.SETTINGS, game.debugScreen)
+        shot(game, "05_settings")
+    }
+
+    @Test
+    fun hintsAreProvenSolutions() {
+        val levels = LevelRepo.load(RuntimeEnvironment.getApplication())
+        val started = System.currentTimeMillis()
+        val sb = StringBuilder()
+        var solved = 0
+        val rows = ArrayList<String>()
+        for (level in levels) {
+            val flat = HintSolver.solve(level)
+            if (flat != null) solved++
+            val body = if (flat == null) "null" else flat.joinToString(",") { String.format(java.util.Locale.US, "%.2f", it) }
+            rows.add("    {\"id\": ${level.id}, \"hint\": $body}")
+        }
+        sb.append("{\n  \"levels\": [\n").append(rows.joinToString(",\n")).append("\n  ]\n}\n")
+        File("ci-logs").mkdirs()
+        File("ci-logs/hints.json").writeText(sb.toString())
+        println("HINTS solved=$solved/${levels.size} in ${System.currentTimeMillis() - started}ms")
+        assertTrue("only $solved/${levels.size} levels have a working hint", solved >= levels.size * 2 / 3)
+    }
+
+    @Test
+    fun pencilBudgetIsLimited() {
         val view = buildView()
         frames(view, 3)
-        view.debugTap("levels")
-        frames(view, 6)
-        assertEquals(Screen.LEVELS, view.debugScreen)
-        shot(view, "04_levels")
+        view.debugOpenLevel(4)
+        view.debugAdvance(2.6f)
+        val s = view.debugSession()!!
+        val budget = s.inkLeft
+        assertTrue("level 4 has no budget", budget > 1f)
 
-        view.debugTap("back")
+        // draw a long zigzag: it must be cut off when the pencil runs dry
+        val pts = ArrayList<Pair<Float, Float>>()
+        var x = 120f
+        var y = 900f
+        var i = 0
+        while (i < 40) {
+            x = if (i % 2 == 0) 760f else 200f
+            y = 820f + i * 22f
+            pts.add(x to y)
+            i++
+        }
+        stroke(view, pts)
+        view.debugAdvance(0.3f)
+        assertTrue("ink was not consumed", s.inkLeft < budget - 0.5f)
+        assertTrue("ink went negative", s.inkLeft >= 0f)
+        assertTrue("stroke longer than the budget", s.strokesUsed <= 1 + 1)
+    }
+
+    @Test
+    fun strokeStopsAtObjectsAndBorders() {
+        val view = buildView()
         frames(view, 3)
-        view.debugTap("settings")
-        frames(view, 6)
-        assertEquals(Screen.SETTINGS, view.debugScreen)
-        shot(view, "05_settings")
+        view.debugOpenLevel(4)
+        view.debugAdvance(2.6f)
+        val s = view.debugSession()!!
+        val ball = s.engine.objects.firstOrNull { it.type == com.arena.inkbrain.model.ObjType.BALL }!!
+        val bx = (ball.posX() + view.debugOffX) * view.debugWorldScale
+        val by = view.debugWorldBottom - (ball.posY() + view.debugOffY) * view.debugWorldScale
+        val r = ball.boundRadius() * view.debugWorldScale
+
+        // start under the ball and try to draw straight through it
+        val startY = by + r + 90f
+        val t = SystemClock.uptimeMillis()
+        view.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, bx, startY, 0))
+        var time = t
+        for (k in 1..12) {
+            time += 16
+            view.dispatchTouchEvent(MotionEvent.obtain(t, time, MotionEvent.ACTION_MOVE, bx, startY - k * 40f, 0))
+        }
+        time += 16
+        view.dispatchTouchEvent(MotionEvent.obtain(t, time, MotionEvent.ACTION_UP, bx, startY - 12 * 40f, 0))
+
+        val top = s.engine.objects.firstOrNull { it.isStroke }?.let { o ->
+            var maxY = -99f
+            val p = o.pathLocal ?: return@let null
+            var k = 0
+            while (k + 1 < p.size) {
+                maxY = maxOf(maxY, o.posY() + p[k + 1])
+                k += 2
+            }
+            maxY
+        }
+        assertNotNull("no stroke was created", top)
+        assertTrue(
+            "stroke went through the ball (top=$top ball=${ball.posY()} r=${ball.boundRadius()})",
+            top!! <= ball.posY() - ball.boundRadius() + 0.15f
+        )
+
+        // the cup must survive any impact
+        val glass = s.engine.objects.filter { it.mat == com.arena.inkbrain.model.Mat.GLASS }
+        assertTrue("no glass cup on level 4", glass.isNotEmpty())
+        for (g in glass) assertTrue("the cup is breakable", g.unbreakable)
     }
 
     @Test
