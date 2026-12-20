@@ -17,7 +17,9 @@ import com.arena.inkbrain.util.easeOutBack
 import com.arena.inkbrain.util.easeOutCubic
 import com.arena.inkbrain.util.fmtSeconds
 import com.arena.inkbrain.util.waveNoise
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.sin
 
 class Btn(val id: String, val rect: RectF, var label: String, var style: Int = 0)
@@ -51,6 +53,57 @@ class Ui(private val context: Context, private val prefs: Prefs) {
     private var hudLevelText = ""
     private val btnPool = HashMap<String, Btn>(32)
     private val frameButtons = ArrayList<Btn>(32)
+
+    // ---------------------------------------------------------------- micro-animations
+    // Buttons squash on press and spring back; toggles slide their knob.
+    private val pressAnims = HashMap<String, Float>(24)
+    private val toggleAnims = HashMap<String, Float>(8)
+    private var pressId: String? = null
+    private var frameDt = 1f / 60f
+
+    fun onPress(id: String?) {
+        pressId = id
+        if (id != null) pressAnims.getOrPut(id) { 0f }
+    }
+
+    fun advance(dt: Float) {
+        frameDt = if (dt > 0f) dt else 1f / 60f
+        var it = pressAnims.entries.iterator()
+        while (it.hasNext()) {
+            val e = it.next()
+            val target = if (e.key == pressId) 1f else 0f
+            val speed = if (target > e.value) 24f else 12f
+            var v = e.value + (target - e.value) * (1f - exp(-speed * frameDt))
+            if (abs(v - target) < 0.004f) v = target
+            e.setValue(v)
+        }
+    }
+
+    /** 0 = idle, 1 = fully pressed, eased. */
+    private fun pressK(id: String): Float {
+        val k = pressAnims[id] ?: return 0f
+        if (k <= 0.001f) return 0f
+        return k * k * (3f - 2f * k)
+    }
+
+    /** Smoothly follows a boolean toggle so the knob slides instead of jumping. */
+    private fun toggleK(id: String, on: Boolean): Float {
+        val target = if (on) 1f else 0f
+        val cur = toggleAnims[id] ?: target
+        var v = cur + (target - cur) * (1f - exp(-18f * frameDt))
+        if (abs(v - target) < 0.002f) v = target
+        toggleAnims[id] = v
+        return v
+    }
+
+    private fun mix(c0: Int, c1: Int, k: Float): Int {
+        val t = k.coerceIn(0f, 1f)
+        val a = Color.alpha(c0) + ((Color.alpha(c1) - Color.alpha(c0)) * t).toInt()
+        val r = Color.red(c0) + ((Color.red(c1) - Color.red(c0)) * t).toInt()
+        val g = Color.green(c0) + ((Color.green(c1) - Color.green(c0)) * t).toInt()
+        val b = Color.blue(c0) + ((Color.blue(c1) - Color.blue(c0)) * t).toInt()
+        return Color.argb(a, r, g, b)
+    }
 
     /** Starts a frame: reuses the button list so the renderer allocates nothing. */
     private fun beginFrame(): ArrayList<Btn> {
@@ -91,12 +144,9 @@ class Ui(private val context: Context, private val prefs: Prefs) {
 
     // ---------------------------------------------------------------- primitives
 
-    private fun card(x: Float, y: Float, w: Float, h: Float, r: Float, alpha: Int = 255, elevation: Float = 10f) {
-        if (elevation > 0f) {
-            fill.shader = null
-            fill.color = Color.argb(26, 20, 30, 50)
-            canvasRound(x, y + elevation, w, h, r)
-        }
+    private fun card(x: Float, y: Float, w: Float, h: Float, r: Float, alpha: Int = 255, elevation: Float = 0f) {
+        // flat surface: white card + hairline border, no fake elevation
+        fill.shader = null
         fill.color = Color.argb(alpha, 255, 255, 255)
         canvasRound(x, y, w, h, r)
     }
@@ -221,47 +271,52 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         icon: String? = null
     ) {
         val r = b.rect
-        val sc = if (pressed) 0.97f else 1f
+        val k = if (pressed) maxOf(pressK(b.id), 0.9f) else pressK(b.id)
+        val sc = 1f - 0.065f * k
         val cx = r.centerX()
         val cy = r.centerY()
         c.save()
         c.scale(sc, sc, cx, cy)
-
-        // drop shadow
-        round(c, r.left, r.top + dp * 4f, r.width(), r.height(), r.height() / 2f, 0x22000000)
+        val radius = r.height() / 2f
 
         when (b.style) {
             0 -> {
-                fill.shader = LinearGradient(
-                    r.left, r.top, r.left, r.bottom,
-                    0xFF27344A.toInt(), 0xFF151B26.toInt(), Shader.TileMode.CLAMP
-                )
-                tmpRect.set(r.left, r.top, r.right, r.bottom)
-                c.drawRoundRect(tmpRect, r.height() / 2f, r.height() / 2f, fill)
                 fill.shader = null
-                fill.color = 0x22FFFFFF
-                c.drawRoundRect(r.left, r.top, r.right, r.top + r.height() * 0.45f, r.height() / 2f, r.height() / 2f, fill)
+                fill.alpha = 255
+                fill.color = mix(0xFF1C2637.toInt(), 0xFF0B1018.toInt(), k)
+                c.drawRoundRect(r, radius, radius, fill)
             }
             1 -> {
-                round(c, r.left, r.top, r.width(), r.height(), r.height() / 2f, card)
-                roundStroke(c, r.left, r.top, r.width(), r.height(), r.height() / 2f, 0x22000000, dp * 1.5f)
+                fill.shader = null
+                fill.alpha = 255
+                fill.color = mix(card, 0xFFE7EEF8.toInt(), k)
+                c.drawRoundRect(r, radius, radius, fill)
+                line.alpha = 255
+                line.color = 0x16101828
+                line.strokeWidth = dp * 1.5f
+                c.drawRoundRect(r, radius, radius, line)
             }
             2 -> {
-                round(c, r.left, r.top, r.width(), r.height(), r.height() / 2f, 0xE6FFFFFF.toInt())
-                roundStroke(c, r.left, r.top, r.width(), r.height(), r.height() / 2f, 0x1A000000, dp * 1.2f)
+                fill.shader = null
+                fill.alpha = 255
+                fill.color = mix(0xF4FFFFFF.toInt(), 0xFFE2EAF5.toInt(), k)
+                c.drawRoundRect(r, radius, radius, fill)
+                line.alpha = 255
+                line.color = 0x14101828
+                line.strokeWidth = dp * 1.4f
+                c.drawRoundRect(r, radius, radius, line)
             }
             else -> {
-                round(c, r.left, r.top, r.width(), r.height(), r.height() / 2f, 0xFFEAF1FA.toInt())
+                fill.shader = null
+                fill.alpha = 255
+                fill.color = mix(0xFFEAF1FA.toInt(), 0xFFD9E4F2.toInt(), k)
+                c.drawRoundRect(r, radius, radius, fill)
             }
         }
 
-        val fg = when (b.style) {
-            0 -> Color.WHITE
-            1 -> ink
-            else -> ink
-        }
+        val fg = if (b.style == 0) Color.WHITE else ink
         val tx = if (icon != null) cx + r.height() * 0.22f else cx
-        label(c, b.label, tx, cy, textSize, fg, true)
+        label(c, b.label, tx, cy, textSize * (1f - 0.02f * k), fg, true)
         if (icon != null) drawIcon(c, icon, r.left + r.height() * 0.52f, cy, r.height() * 0.42f, fg)
         c.restore()
     }
@@ -280,8 +335,6 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         text.textSize = w * 0.155f
         text.typeface = boldFace
         text.color = 0x22324A6B
-        c.drawText("Ink", cx - w * 0.12f, logoY + dp * 6f + bob, text)
-        c.drawText("Brain", cx + w * 0.19f, logoY + dp * 6f + bob, text)
         c.drawText("Ink", cx - w * 0.12f, logoY + bob, text)
         c.drawText("Brain", cx + w * 0.19f, logoY + bob, text)
 
@@ -450,8 +503,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         val ch = dp * 76f
         val cx0 = dp * 12f
         val cy0 = dp * 12f
-        round(c, cx0, cy0 + dp * 3f, cw, ch, dp * 22f, 0x22000000)
-        round(c, cx0, cy0, cw, ch, dp * 22f, 0xF7FFFFFF.toInt())
+        round(c, cx0, cy0, cw, ch, dp * 22f, 0xFFFFFFFF.toInt())
 
         // goal text (wrapped to two lines max, cached between frames)
         text.textAlign = Paint.Align.LEFT
@@ -597,72 +649,80 @@ class Ui(private val context: Context, private val prefs: Prefs) {
     ): List<Btn> {
         lastCanvas = c
         val btns = ArrayList<Btn>()
-        dim(c, w, h, 130)
-        val cw = w * 0.84f
-        val chh = h * 0.44f
+        dim(c, w, h, 120)
+        val cw = w * 0.9f
+        val chh = h * 0.5f
         val x = (w - cw) / 2f
         val y = (h - chh) / 2f
-        val appear = easeOutBack((t / 0.45f).coerceIn(0f, 1f))
+        // The panel used to start at scale 0 and stay invisible when the session
+        // timer froze; it now always appears at least at 90% of its size.
+        val pop = easeOutBack((t / 0.42f).coerceIn(0f, 1f))
+        val appear = 0.9f + 0.1f * pop
         c.save()
         c.scale(appear, appear, w / 2f, h / 2f)
+        round(c, x, y, cw, chh, dp * 30f, card)
+        roundStroke(c, x, y, cw, chh, dp * 30f, 0x14101828, dp * 1.5f)
 
-        round(c, x, y + dp * 6f, cw, chh, dp * 28f, 0x33000000)
-        round(c, x, y, cw, chh, dp * 28f, card)
+        label(c, s("win_title"), w / 2f, y + dp * 54f, dp * 32f, ink, true)
+        label(c, s("level_label", levelId), w / 2f, y + dp * 82f, dp * 14f, inkSoft)
 
-        label(c, s("win_title"), w / 2f, y + dp * 52f, dp * 30f, ink, true)
-        label(c, s("level_label", levelId), w / 2f, y + dp * 78f, dp * 13f, inkSoft)
+        // buttons first: the middle block is centred in the space that is left
+        val bw = cw - dp * 56f
+        val bh = dp * 58f
+        val nextTop = y + chh - dp * 158f
+        val midTop = y + dp * 118f
+        val midBottom = nextTop - dp * 26f
 
-        // stars pop in one by one
-        val starY = y + chh * 0.42f
+        val starY = midTop + (midBottom - midTop) * 0.30f
+        val starR = dp * 33f
         for (i in 0 until 3) {
-            val delay = 0.25f + i * 0.22f
-            val k = easeOutBack(((t - delay) / 0.35f).coerceIn(0f, 1f))
+            val delay = 0.16f + i * 0.16f
+            val k = easeOutBack(((t - delay) / 0.30f).coerceIn(0f, 1f))
             if (k <= 0.02f) continue
-            val sx = w / 2f + (i - 1) * cw * 0.24f
+            val sx = w / 2f + (i - 1) * cw * 0.22f
             c.save()
             c.scale(k, k, sx, starY)
-            if (i < stars) {
-                star(c, sx, starY, dp * 26f, true)
-            } else {
-                star(c, sx, starY, dp * 26f, false)
-            }
+            star(c, sx, starY, starR, i < stars)
             c.restore()
         }
 
-        // what earned the stars
-        var lineY = y + chh * 0.63f
         val earnedTime = stars >= 2
         val earnedShapes = stars >= 3
         text.textAlign = Paint.Align.LEFT
-        text.textSize = dp * 13f
+        text.textSize = dp * 14.5f
         text.typeface = medFace
-        val lx = x + dp * 40f
+        val lx = x + dp * 44f
+        var lineY = midTop + (midBottom - midTop) * 0.66f
         for ((ok, txt) in listOf(earnedTime to s("win_star_time"), earnedShapes to s("win_star_shapes"))) {
             fill.shader = null
-            fill.color = if (ok) green else 0x22000000
-            c.drawCircle(lx, lineY, dp * 7f, fill)
-            if (ok) drawIcon(c, "check", lx, lineY, dp * 10f, Color.WHITE)
-            text.color = if (ok) ink else 0xFFAAB3C0.toInt()
-            c.drawText(txt, lx + dp * 16f, lineY + dp * 4.5f, text)
-            lineY += dp * 24f
+            fill.alpha = 255
+            fill.color = if (ok) green else 0xFFDFE5EE.toInt()
+            c.drawCircle(lx, lineY, dp * 8f, fill)
+            if (ok) drawIcon(c, "check", lx, lineY, dp * 11f, Color.WHITE)
+            text.color = if (ok) ink else 0xFF9AA5B5.toInt()
+            c.drawText(txt, lx + dp * 18f, lineY + dp * 5f, text)
+            lineY += dp * 30f
         }
         text.textAlign = Paint.Align.CENTER
-        label(c, s("win_best", fmtSeconds(if (bestTime > 0f) bestTime else solveTime)), w / 2f, y + chh - dp * 96f, dp * 12f, inkSoft)
+        label(
+            c, s("win_best", fmtSeconds(if (bestTime > 0f) bestTime else solveTime)),
+            w / 2f, midBottom, dp * 13f, inkSoft
+        )
 
-        // buttons
-        val bw = cw - dp * 56f
-        val bh = dp * 52f
-        val nextBtn = Btn("next", RectF(x + dp * 28f, y + chh - dp * 76f, x + dp * 28f + bw, y + chh - dp * 76f + bh), s("btn_next"))
-        button(c, nextBtn, false, dp * 18f)
-        btns.add(nextBtn)
-        val retryW = bw * 0.42f
-        val retry = Btn("retry", RectF(x + dp * 28f, y + chh - dp * 16f - bh, x + dp * 28f + retryW, y + chh - dp * 16f), s("btn_retry"), 1)
-        val menu = Btn("menu", RectF(x + cw - dp * 28f - retryW, retry.rect.top, x + cw - dp * 28f, retry.rect.bottom), s("btn_menu"), 1)
+        val nextBtn = Btn("next", RectF(x + dp * 28f, nextTop, x + dp * 28f + bw, nextTop + bh), s("btn_next"))
+        val smallY = y + chh - dp * 88f
+        val smallH = dp * 50f
+        val half = (bw - dp * 12f) / 2f
+        val retry = Btn("retry", RectF(x + dp * 28f, smallY, x + dp * 28f + half, smallY + smallH), s("btn_retry"), 1)
+        val menu = Btn("menu", RectF(x + dp * 28f + half + dp * 12f, smallY, x + dp * 28f + bw, smallY + smallH), s("btn_menu"), 1)
+        if (hasNext) {
+            button(c, nextBtn, false, dp * 19f)
+            btns.add(nextBtn)
+        }
         button(c, retry, false, dp * 15f)
         button(c, menu, false, dp * 15f)
         btns.add(retry)
         btns.add(menu)
-        if (!hasNext) btns.removeAll { it.id == "next" }
         c.restore()
         return btns
     }
@@ -678,8 +738,8 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         val appear = easeOutBack((t / 0.4f).coerceIn(0f, 1f))
         c.save()
         c.scale(appear, appear, w / 2f, h / 2f)
-        round(c, x, y + dp * 6f, cw, chh, dp * 26f, 0x33000000)
         round(c, x, y, cw, chh, dp * 26f, card)
+        roundStroke(c, x, y, cw, chh, dp * 26f, 0x14101828, dp * 1.5f)
         label(c, if (reason == 1) s("btn_retry") else s("btn_retry"), w / 2f, y + dp * 44f, dp * 22f, ink, true)
         label(c, if (reason == 1) s("win_star_shapes") else s("win_star_shapes"), w / 2f, y + dp * 72f, dp * 12f, inkSoft)
         val retry = Btn("retry", RectF(x + dp * 30f, y + chh - dp * 66f, x + cw - dp * 30f, y + chh - dp * 18f), s("btn_retry"))
@@ -749,9 +809,15 @@ class Ui(private val context: Context, private val prefs: Prefs) {
             val tw = dp * 56f
             val th = dp * 30f
             val tx = x + cw - dp * 26f - tw
-            round(c, tx, ry + rowH / 2f - th / 2f, tw, th, th / 2f, if (on) green else 0xFFD8DEE8.toInt())
+            val kk = toggleK(id, on)
+            val cy2 = ry + rowH / 2f
+            round(c, tx, cy2 - th / 2f, tw, th, th / 2f, mix(0xFFD8DEE8.toInt(), green, kk))
+            fill.shader = null
+            fill.alpha = 255
             fill.color = Color.WHITE
-            c.drawCircle(tx + (if (on) tw - th / 2f else th / 2f), ry + rowH / 2f, th * 0.38f, fill)
+            val knobX = tx + th / 2f + (tw - th) * kk
+            val knobR = th * 0.38f * (1f - 0.06f * kotlin.math.sin(kk * Math.PI).toFloat())
+            c.drawCircle(knobX, cy2, knobR, fill)
             btns.add(Btn(id, RectF(tx - dp * 90f, ry, tx + tw, ry + rowH), txt, 3))
             ry += rowH
         }

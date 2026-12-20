@@ -382,7 +382,7 @@ class Engine {
 
     fun addStroke(points: List<Vec2>, mat: Mat = Mat.INK, index: Int = 1): GObj? {
         if (points.size < 2) return null
-        val th = 0.16f
+        val th = 0.23f
         // cap the amount of fixtures: a stroke never needs more than ~40 boxes
         val pts = if (points.size > 41) decimate(points, 41) else points
         var cx = 0f
@@ -481,7 +481,7 @@ class Engine {
             s.body!!.linearVelocity = Vec2(s.speed * s.slideDir, 0f)
         }
 
-        world.step(d, 6, 3)
+        world.step(d, 8, 3)
 
         // clamp crazy velocities and animate flashes
         for (o in objects) {

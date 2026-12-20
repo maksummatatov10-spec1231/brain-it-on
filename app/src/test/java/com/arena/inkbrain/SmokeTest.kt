@@ -88,6 +88,20 @@ class SmokeTest {
         return n
     }
 
+    private fun diffCount(a: Bitmap, b: Bitmap, y0: Int = 0, y1: Int = h): Int {
+        var n = 0
+        var y = y0
+        while (y < y1) {
+            var x = 0
+            while (x < w) {
+                if (a.getPixel(x, y) != b.getPixel(x, y)) n++
+                x += 3
+            }
+            y += 3
+        }
+        return n
+    }
+
     private fun shot(view: View, name: String) {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bmp))
@@ -219,6 +233,54 @@ class SmokeTest {
         frames(view, 6)
         assertEquals(Screen.SETTINGS, view.debugScreen)
         shot(view, "05_settings")
+    }
+
+    @Test
+    fun winPanelIsBigAndReadable() {
+        val view = buildView()
+        frames(view, 3)
+        view.debugOpenLevel(1)
+        view.debugAdvance(2.6f)
+        stroke(view, listOf(240f to 1180f, 340f to 1240f, 470f to 1275f, 590f to 1240f, 700f to 1170f))
+        view.debugAdvance(1.6f)
+        frames(view, 2)
+        assertTrue("level 1 did not complete", view.debugWinShown)
+        view.debugAdvance(0.9f)
+        frames(view, 2)
+        // the win card must cover a serious part of the screen, not be a tiny speck
+        val bmp = render(view)
+        var cardPx = 0
+        var y = 0
+        while (y < h) {
+            var x = 0
+            while (x < w) {
+                val c = bmp.getPixel(x, y)
+                if (Color.red(c) > 245 && Color.green(c) > 245 && Color.blue(c) > 245) cardPx++
+                x += 6
+            }
+            y += 6
+        }
+        assertTrue("win card too small ($cardPx)", cardPx > 3000)
+        assertTrue(view.debugButtonIds().contains("retry"))
+        shot(view, "07_win")
+    }
+
+    @Test
+    fun buttonPressAnimates() {
+        val view = buildView()
+        frames(view, 4)
+        val idle = render(view)
+        view.debugHoldButton("play")
+        view.debugAdvance(0.22f)
+        frames(view, 2)
+        val pressed = render(view)
+        view.debugReleaseButton()
+        view.debugAdvance(0.35f)
+        frames(view, 2)
+        val released = render(view)
+        assertTrue("press has no visual feedback", diffCount(idle, pressed) > 400)
+        assertTrue("button does not spring back", diffCount(idle, released) < diffCount(idle, pressed))
+        shot(view, "08_pressed")
     }
 
     @Test

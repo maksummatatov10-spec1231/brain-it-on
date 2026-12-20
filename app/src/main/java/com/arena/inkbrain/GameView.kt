@@ -20,6 +20,7 @@ import com.arena.inkbrain.render.Ui
 import com.arena.inkbrain.session.LevelSession
 import com.arena.inkbrain.session.PlayState
 import com.arena.inkbrain.util.clamp
+import com.arena.inkbrain.util.easeOutCubic
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -64,6 +65,8 @@ class GameView(context: Context) : View(context) {
 
     private var paused = false
     private var winShown = false
+    private var winShownTime = 0f
+    private var screenAnim = 1f
     private var winSaved = false
     private var lastState: PlayState? = null
     private var toastMsg = ""
@@ -178,6 +181,9 @@ class GameView(context: Context) : View(context) {
 
     private fun update(dt: Float) {
         sound.update(dt)
+        ui.advance(dt)
+        if (screenAnim < 1f) screenAnim = min(1f, screenAnim + dt * 6.5f)
+        if (winShown) winShownTime += dt
         if (toastTime > 0f) toastTime = max(0f, toastTime - dt)
         if (fadeAlpha > 0f) fadeAlpha = max(0f, fadeAlpha - dt * 3.4f)
 
@@ -200,6 +206,7 @@ class GameView(context: Context) : View(context) {
                 if (s.state == PlayState.WON && !winSaved && s.winTimer > 0.4f) {
                     winSaved = true
                     winShown = true
+                    winShownTime = 0f
                     prefs.setStars(levelId, s.stars)
                     prefs.setBestTime(levelId, s.totalSolveTime)
                     starsDirty = true
@@ -226,6 +233,15 @@ class GameView(context: Context) : View(context) {
         layoutWorld(w, h, session?.viewHeight ?: 13f)
 
         painter.drawBackground(canvas, w, h, t)
+
+        // screens slide/fade in instead of switching abruptly
+        val animating = screenAnim < 0.999f
+        if (animating) {
+            val p = easeOutCubic(screenAnim)
+            canvas.saveLayerAlpha(0f, 0f, w, h, (255 * (0.15f + 0.85f * p)).toInt())
+            val sc = 0.975f + 0.025f * p
+            canvas.scale(sc, sc, w / 2f, h / 2f)
+        }
 
         when (screen) {
             Screen.MENU -> {
@@ -255,6 +271,8 @@ class GameView(context: Context) : View(context) {
                 drawPressed(canvas)
             }
         }
+
+        if (animating) canvas.restore()
 
         if (toastTime > 0f) ui.drawToast(canvas, w, h, toastMsg, min(1f, toastTime * 2f))
         ui.fade(canvas, w, h, fadeAlpha)
@@ -310,7 +328,7 @@ class GameView(context: Context) : View(context) {
 
         if (winShown) {
             buttons = ui.drawWin(
-                canvas, w, h, min(3f, s.winTimer - 0.4f), levelId, s.stars,
+                canvas, w, h, winShownTime, levelId, s.stars,
                 s.totalSolveTime, prefs.bestTime(levelId), nextLevelId() != null
             )
         } else if (paused) {
@@ -372,6 +390,7 @@ class GameView(context: Context) : View(context) {
                         else -> {}
                     }
                 } else {
+                    ui.onPress(pressed?.id)
                     sound.play("tap", 0.5f)
                 }
                 return true
@@ -385,7 +404,10 @@ class GameView(context: Context) : View(context) {
                 if (screen == Screen.GAME && session?.drawing == true) {
                     moveStroke(x, y)
                 }
-                if (pressed != null && dragDist > ui.dp * 16f) pressed = null
+                if (pressed != null && dragDist > ui.dp * 16f) {
+                    pressed = null
+                    ui.onPress(null)
+                }
                 return true
             }
 
@@ -401,6 +423,7 @@ class GameView(context: Context) : View(context) {
                 }
                 val b = pressed
                 pressed = null
+                ui.onPress(null)
                 if (b != null && b.rect.contains(x, y) && dragDist < ui.dp * 20f) {
                     handleButton(b.id, x, y)
                 }
@@ -412,6 +435,7 @@ class GameView(context: Context) : View(context) {
                     session?.cancelStroke()
                 }
                 pressed = null
+                ui.onPress(null)
                 dragging = false
                 return true
             }
@@ -535,11 +559,12 @@ class GameView(context: Context) : View(context) {
         session = s
         paused = false
         winShown = false
+        winShownTime = 0f
         winSaved = false
         lastState = null
         levelOpenTime = 0f
         screen = Screen.GAME
-        fadeAlpha = 0.7f
+        screenAnim = 0f
         sound.playMusic("game")
     }
 
@@ -586,6 +611,12 @@ class GameView(context: Context) : View(context) {
 
     internal val debugWorldScale: Float get() = wScale
 
+    internal val debugWinShown: Boolean get() = winShown
+
+    internal fun debugHoldButton(id: String) = ui.onPress(id)
+
+    internal fun debugReleaseButton() = ui.onPress(null)
+
     internal fun debugDump(): String {
         val sb = StringBuilder()
         val s = session ?: return "no session"
@@ -615,7 +646,7 @@ class GameView(context: Context) : View(context) {
     private fun goto(target: Screen) {
         if (target == screen) return
         screen = target
-        fadeAlpha = 0.5f
+        screenAnim = 0f
         pressed = null
         if (target == Screen.LEVELS) {
             scroll = 0f

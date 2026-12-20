@@ -178,24 +178,11 @@ class Painter {
         val r = if (corner > 0f) corner else 30f
         fill.shader = null
         fill.alpha = 255
-        rect.set(left, top + 6f, right, bottom + 12f)
-        fill.color = 0x2423324E
-        canvas.drawRoundRect(rect, r, r, fill)
-
         rect.set(left, top, right, bottom)
-        fill.color = 0xF7FFFFFF.toInt()
+        fill.color = 0xFFFFFFFF.toInt()
         canvas.drawRoundRect(rect, r, r, fill)
-
-        // gentle top light + bottom depth, cached gradients
-        fill.shader = cachedLinear(key(77, top, bottom), 0f, top, 0f, top + (bottom - top) * 0.45f, 0x14394863, 0x00394863)
-        fill.alpha = 255
-        canvas.drawRoundRect(rect, r, r, fill)
-        fill.shader = cachedLinear(key(78, top, bottom), 0f, bottom - (bottom - top) * 0.35f, 0f, bottom, 0x001E2C44, 0x141E2C44)
-        fill.alpha = 255
-        canvas.drawRoundRect(rect, r, r, fill)
-        fill.shader = null
         line.alpha = 255
-        line.color = 0x242F4159
+        line.color = 0x14101828
         line.strokeWidth = 3f
         canvas.drawRoundRect(rect, r, r, line)
     }
@@ -266,14 +253,12 @@ class Painter {
     private fun shadeRect(
         canvas: Canvas, hx: Float, hy: Float, c0: Int, c1: Int, radius: Float, key: Int
     ) {
-        fill.shader = cachedLinear(key, 0f, -hy, 0f, hy, c0, c1)
+        // flat fill: one solid colour, no gradients and no fake lighting
+        fill.shader = null
         fill.alpha = 255
+        fill.color = c0
         rect.set(-hx, -hy, hx, hy)
         canvas.drawRoundRect(rect, radius, radius, fill)
-        fill.shader = null
-        line.color = 0x55FFFFFF
-        line.strokeWidth = 0.035f
-        canvas.drawLine(-hx + radius, hy - 0.02f, hx - radius, hy - 0.02f, line)
     }
 
     private fun drawStatic(canvas: Canvas, engine: Engine) {
@@ -289,12 +274,19 @@ class Painter {
                     canvas.save()
                     canvas.translate(o.posX(), o.posY())
                     canvas.rotate(o.angle() * DEG)
-                    shadeRect(canvas, b[2], b[3], 0xFF46587A.toInt(), 0xFF2A3550.toInt(), 0.12f, key(10, b[2], b[3]))
-                    fill.color = 0x1AFFFFFF
-                    var sx = -b[2]
+                    fill.shader = null
+                    fill.alpha = 255
+                    fill.color = 0xFF2C3A54.toInt()
+                    rect.set(-b[2], -b[3], b[2], b[3])
+                    canvas.drawRoundRect(rect, 0.10f, 0.10f, fill)
+                    // flat top edge + texture dots, all in 2D
+                    fill.color = 0xFF3E4F6E.toInt()
+                    canvas.drawRect(-b[2] + 0.08f, b[3] - 0.10f, b[2] - 0.08f, b[3], fill)
+                    fill.color = 0x1FFFFFFF
+                    var sx = -b[2] + 0.3f
                     var k = 0
-                    while (sx < b[2]) {
-                        canvas.drawCircle(sx, -b[3] * 0.35f + (k % 3) * 0.12f, 0.035f, fill)
+                    while (sx < b[2] - 0.2f) {
+                        canvas.drawCircle(sx, -b[3] * 0.1f + (k % 3) * 0.12f, 0.032f, fill)
                         sx += 0.45f
                         k++
                     }
@@ -380,7 +372,6 @@ class Painter {
 
     private fun drawDynamic(canvas: Canvas, engine: Engine, top: Float, t: Float) {
         val objects = engine.objects
-        val shadow = ensureShadowBitmap()
         var i = 0
         while (i < objects.size) {
             val o = objects[i]
@@ -390,32 +381,6 @@ class Painter {
             val y = o.posY()
             if (x < -2.5f || x > 13.3f || y < -2f || y > top) continue
 
-            // contact shadow sized to the object's actual footprint, not its
-            // bounding radius (a long ink stroke used to cast a giant blob)
-            var hx = 0f
-            var hy = 0f
-            for (b in o.boxes) {
-                if (b[2] > hx) hx = b[2]
-                if (b[3] > hy) hy = b[3]
-            }
-            val c = o.circles.firstOrNull()
-            if (hx <= 0f) {
-                hx = if (c != null) c[2] else o.boundRadius() * 0.6f
-                hy = hx
-            }
-            val sw = minOf(hx * 1.1f, 1.15f)
-            val sh = minOf(maxOf(hy, 0.14f) * 1.35f, 0.5f)
-            if (o.type == ObjType.GLASS) {
-                // a transparent cup gets a flat shadow under its base, not a dark blob inside it
-                rect.set(x - hx * 1.05f, y - hy - 0.08f, x + hx * 1.05f, y - hy + 0.07f)
-            } else {
-                // offset a little to the lower right so the light direction reads
-                rect.set(
-                    x - sw + 0.16f, y - sh * 1.35f - 0.12f,
-                    x + sw + 0.16f, y + sh * 0.45f - 0.12f
-                )
-            }
-            canvas.drawBitmap(shadow, null, rect, bitmapPaint)
 
             when (o.type) {
                 ObjType.BALL -> drawBall(canvas, o)
@@ -565,14 +530,11 @@ class Painter {
         }
         strokePath.lineTo(pts[pts.size - 2], pts[pts.size - 1])
 
-        line.color = 0xFF151B26.toInt()
+        line.color = 0xFF171E2B.toInt()
         line.strokeWidth = o.thickness
         canvas.drawPath(strokePath, line)
-        line.color = 0x33A9C4E8
-        line.strokeWidth = o.thickness * 0.42f
-        canvas.drawPath(strokePath, line)
-        line.color = 0x445F7AA8
-        line.strokeWidth = o.thickness * 0.14f
+        line.color = 0x2EA9C4E8
+        line.strokeWidth = o.thickness * 0.5f
         canvas.drawPath(strokePath, line)
         canvas.restore()
     }
@@ -591,10 +553,10 @@ class Painter {
         strokePath.lineTo(last.x, last.y)
 
         line.color = 0x33E8A33D
-        line.strokeWidth = 0.30f
+        line.strokeWidth = 0.34f
         canvas.drawPath(strokePath, line)
         line.color = 0xFF1B2430.toInt()
-        line.strokeWidth = 0.15f
+        line.strokeWidth = 0.23f
         canvas.drawPath(strokePath, line)
         line.color = 0x66DCE9FF
         line.strokeWidth = 0.05f
