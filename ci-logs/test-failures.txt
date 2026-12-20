@@ -1,0 +1,2 @@
+    <failure message="java.lang.AssertionError: hint of level 5 leaves the drawable area (6.6,15.0)" type="java.lang.AssertionError">java.lang.AssertionError: hint of level 5 leaves the drawable area (6.6,15.0)
+    <failure message="java.lang.AssertionError: ghost shape not drawn (593 -&gt; 762)" type="java.lang.AssertionError">java.lang.AssertionError: ghost shape not drawn (593 -&gt; 762)
