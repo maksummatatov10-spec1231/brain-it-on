@@ -56,6 +56,8 @@ class GObj(
     var broken: Boolean = false
     var isStroke: Boolean = false
     var strokeIndex: Int = 0
+    /** The cup is a goal container: it must never shatter. */
+    var unbreakable: Boolean = false
 
     // animated props
     var phase: Float = 0f
@@ -124,8 +126,8 @@ class Engine {
     private fun handleImpulse(a: GObj?, b: GObj?, total: Float) {
         for (o in arrayOf(a, b)) {
             if (o == null || !o.alive) continue
-            if (o.mat == Mat.GLASS) {
-                pendingBreaks[o] = (pendingBreaks[o] ?: 0f) + total
+            if (o.mat == Mat.GLASS || o.mat == Mat.ICE) {
+                if (!o.unbreakable) pendingBreaks[o] = (pendingBreaks[o] ?: 0f) + total
             }
         }
         val strength = min(1f, total / 14f)
@@ -148,6 +150,10 @@ class Engine {
         this.level = level
         elapsed = 0f
         for (o in level.objects) createObject(o)
+        // The goal cup must stay intact: glass only shatters on levels that ask for it.
+        if (level.goalType != com.arena.inkbrain.model.GoalType.BREAK) {
+            for (g in objects) if (g.mat == Mat.GLASS) g.unbreakable = true
+        }
     }
 
     // ------------------------------------------------------------------ creation
@@ -481,7 +487,7 @@ class Engine {
             s.body!!.linearVelocity = Vec2(s.speed * s.slideDir, 0f)
         }
 
-        world.step(d, 8, 3)
+        world.step(d, 6, 2)
 
         // clamp crazy velocities and animate flashes
         for (o in objects) {
@@ -504,7 +510,7 @@ class Engine {
             val iter = pendingBreaks.entries.toList()
             pendingBreaks.clear()
             for ((obj, impulse) in iter) {
-                if (!obj.alive) continue
+                if (!obj.alive || obj.unbreakable) continue
                 val fragile = obj.mat == Mat.GLASS || obj.mat == Mat.ICE
                 if (!fragile) continue
                 val threshold = if (obj.type == ObjType.GLASS) obj.mat.breakImpulse * 4f else obj.mat.breakImpulse
@@ -580,6 +586,106 @@ class Engine {
 
     fun resetHits() {
         pendingBreaks.clear()
+    }
+
+    /**
+     * Entry parameter t (0..1) of the first solid geometry hit along the segment,
+     * or 1f when the whole segment is free. Used to stop an ink stroke exactly at
+     * a ball / platform / cup instead of drawing through it.
+     */
+    fun drawBlockT(x0: Float, y0: Float, x1: Float, y1: Float, pad: Float): Float {
+        var best = 1f
+        for (f in fixedBoxes) {
+            val t = segBox(x0, y0, x1, y1, f[0], f[1], f[2], f[3], cos(f[4]), sin(f[4]), pad)
+            if (t < best) best = t
+        }
+        for (o in objects) {
+            if (!o.alive || o.body == null || o.isStroke) continue
+            when (o.type) {
+                ObjType.NODRAW, ObjType.GOAL, ObjType.PIVOT, ObjType.NOTE -> continue
+                else -> {}
+            }
+            val px = o.posX()
+            val py = o.posY()
+            val a = o.angle()
+            val ca = cos(a)
+            val sa = sin(a)
+            for (c in o.circles) {
+                val cx = px + c[0] * ca - c[1] * sa
+                val cy = py + c[0] * sa + c[1] * ca
+                val t = segCircle(x0, y0, x1, y1, cx, cy, c[2] + pad)
+                if (t < best) best = t
+            }
+            for (b in o.boxes) {
+                val cx = px + b[0] * ca - b[1] * sa
+                val cy = py + b[0] * sa + b[1] * ca
+                val t = segBox(x0, y0, x1, y1, cx, cy, b[2], b[3], cos(a + b[4]), sin(a + b[4]), pad)
+                if (t < best) best = t
+            }
+            if (o.circles.isEmpty() && o.boxes.isEmpty()) {
+                val t = segCircle(x0, y0, x1, y1, px, py, o.boundRadius() + pad)
+                if (t < best) best = t
+            }
+        }
+        return best
+    }
+
+    private fun segBox(
+        ax: Float, ay: Float, bx: Float, by: Float,
+        cx: Float, cy: Float, hx: Float, hy: Float,
+        ca: Float, sa: Float, pad: Float
+    ): Float {
+        val dax = ax - cx
+        val day = ay - cy
+        val dbx = bx - cx
+        val dby = by - cy
+        val x0 = dax * ca + day * sa
+        val y0 = -dax * sa + day * ca
+        val x1 = dbx * ca + dby * sa
+        val y1 = -dbx * sa + dby * ca
+        val ex = hx + pad
+        val ey = hy + pad
+        var t0 = 0f
+        var t1 = 1f
+        val dx = x1 - x0
+        if (abs(dx) < 1e-6f) {
+            if (x0 < -ex || x0 > ex) return 1f
+        } else {
+            var ta = (-ex - x0) / dx
+            var tb = (ex - x0) / dx
+            if (ta > tb) { val tmp = ta; ta = tb; tb = tmp }
+            if (ta > t0) t0 = ta
+            if (tb < t1) t1 = tb
+            if (t0 > t1) return 1f
+        }
+        val dy = y1 - y0
+        if (abs(dy) < 1e-6f) {
+            if (y0 < -ey || y0 > ey) return 1f
+        } else {
+            var ta = (-ey - y0) / dy
+            var tb = (ey - y0) / dy
+            if (ta > tb) { val tmp = ta; ta = tb; tb = tmp }
+            if (ta > t0) t0 = ta
+            if (tb < t1) t1 = tb
+            if (t0 > t1) return 1f
+        }
+        return t0.coerceIn(0f, 1f)
+    }
+
+    private fun segCircle(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float, r: Float): Float {
+        val dx = bx - ax
+        val dy = by - ay
+        val fx = ax - cx
+        val fy = ay - cy
+        val a = dx * dx + dy * dy
+        val c = fx * fx + fy * fy - r * r
+        if (a < 1e-9f) return if (c <= 0f) 0f else 1f
+        if (c <= 0f) return 0f
+        val b = 2f * (fx * dx + fy * dy)
+        val disc = b * b - 4f * a * c
+        if (disc < 0f) return 1f
+        val t = (-b - sqrt(disc)) / (2f * a)
+        return if (t in 0f..1f) t else 1f
     }
 
     fun overlapsAnyStatic(x: Float, y: Float, r: Float): Boolean {

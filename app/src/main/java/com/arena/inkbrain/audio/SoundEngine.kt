@@ -4,17 +4,21 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
+import android.os.SystemClock
 import com.arena.inkbrain.R
 import com.arena.inkbrain.data.Prefs
 import kotlin.math.abs
 
 /**
- * SoundPool for short effects + a looping MediaPlayer for the soundtrack.
+ * SoundPool for short effects + two preloaded MediaPlayers for the soundtrack.
  *
- * Every audio call is defensive: on devices (or test environments) where the audio
- * stack is unavailable the game must keep running silently instead of crashing.
+ * Everything here is non-blocking on purpose: the music is opened with
+ * `prepareAsync()` and both tracks stay alive, so changing screens (and starting a
+ * level) never stalls the UI thread — that used to be a visible freeze.
  */
 class SoundEngine(private val context: Context, private val prefs: Prefs) {
+
+    private val appContext: Context = context.applicationContext ?: context
 
     private val pool: SoundPool? = runCatching {
         SoundPool.Builder()
@@ -29,26 +33,27 @@ class SoundEngine(private val context: Context, private val prefs: Prefs) {
     }.getOrNull()
 
     private val sounds = HashMap<String, Int>()
-    private var player: MediaPlayer? = null
+    private val players = HashMap<String, MediaPlayer>()
+    private val lastPlay = HashMap<String, Long>()
+    private val volumes = HashMap<String, Float>()
+
     private var track: String? = null
-    private var musicTarget = 0f
-    private var musicVolume = 0f
     private var paused = false
 
     init {
         runCatching {
             val p = pool ?: return@runCatching
-            sounds["draw"] = p.load(context, R.raw.sfx_draw, 1)
-            sounds["solidify"] = p.load(context, R.raw.sfx_solidify, 1)
-            sounds["hitSoft"] = p.load(context, R.raw.sfx_hit_soft, 1)
-            sounds["hitHard"] = p.load(context, R.raw.sfx_hit_hard, 1)
-            sounds["glass"] = p.load(context, R.raw.sfx_glass, 1)
-            sounds["star"] = p.load(context, R.raw.sfx_star, 1)
-            sounds["win"] = p.load(context, R.raw.sfx_win, 1)
-            sounds["fail"] = p.load(context, R.raw.sfx_fail, 1)
-            sounds["tap"] = p.load(context, R.raw.sfx_tap, 1)
-            sounds["pop"] = p.load(context, R.raw.sfx_pop, 1)
-            sounds["blocked"] = p.load(context, R.raw.sfx_blocked, 1)
+            sounds["draw"] = p.load(appContext, R.raw.sfx_draw, 1)
+            sounds["solidify"] = p.load(appContext, R.raw.sfx_solidify, 1)
+            sounds["hitSoft"] = p.load(appContext, R.raw.sfx_hit_soft, 1)
+            sounds["hitHard"] = p.load(appContext, R.raw.sfx_hit_hard, 1)
+            sounds["glass"] = p.load(appContext, R.raw.sfx_glass, 1)
+            sounds["star"] = p.load(appContext, R.raw.sfx_star, 1)
+            sounds["win"] = p.load(appContext, R.raw.sfx_win, 1)
+            sounds["fail"] = p.load(appContext, R.raw.sfx_fail, 1)
+            sounds["tap"] = p.load(appContext, R.raw.sfx_tap, 1)
+            sounds["pop"] = p.load(appContext, R.raw.sfx_pop, 1)
+            sounds["blocked"] = p.load(appContext, R.raw.sfx_blocked, 1)
         }
     }
 
@@ -57,72 +62,92 @@ class SoundEngine(private val context: Context, private val prefs: Prefs) {
         val p = pool ?: return
         val id = sounds[name] ?: return
         if (id == 0) return
+        // collisions can fire dozens of times per second: keep the mixer calm
+        val gap = when (name) {
+            "hitSoft", "hitHard" -> 50L
+            "tap" -> 35L
+            "draw" -> 110L
+            "blocked" -> 260L
+            else -> 0L
+        }
+        if (gap > 0L) {
+            val now = SystemClock.uptimeMillis()
+            val last = lastPlay[name] ?: 0L
+            if (now - last < gap) return
+            lastPlay[name] = now
+        }
         runCatching { p.play(id, volume, volume, 1, 0, rate.coerceIn(0.5f, 2f)) }
     }
 
-    fun playMusic(which: String) {
-        if (track == which && player != null) {
-            musicTarget = if (prefs.musicOn) 0.55f else 0f
-            return
-        }
-        track = which
-        runCatching { player?.release() }
-        player = null
+    private fun ensurePlayer(which: String): MediaPlayer? {
+        players[which]?.let { return it }
         val res = if (which == "menu") R.raw.music_menu else R.raw.music_game
-        player = runCatching {
-            MediaPlayer.create(context, res)?.apply {
-                isLooping = true
-                setVolume(0f, 0f)
-                start()
-            }
+        val created = runCatching {
+            val afd = appContext.resources.openRawResourceFd(res) ?: return@runCatching null
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            afd.close()
+            mp.isLooping = true
+            mp.setVolume(0f, 0f)
+            mp.prepareAsync()
+            mp
         }.getOrNull()
-        musicTarget = if (prefs.musicOn) 0.55f else 0f
-        musicVolume = 0f
+        if (created != null) {
+            players[which] = created
+            volumes[which] = 0f
+        }
+        return created
+    }
+
+    /** Never blocks: the player is prepared in the background. */
+    fun playMusic(which: String) {
+        if (track != which) track = which
+        ensurePlayer(which)
+        // preload the other track so the next screen switch is instant
+        ensurePlayer(if (which == "menu") "game" else "menu")
     }
 
     fun update(dt: Float) {
-        musicTarget = if (prefs.musicOn && !paused) 0.55f else 0f
         val step = dt * 1.6f
-        musicVolume = if (abs(musicVolume - musicTarget) < 0.01f) {
-            musicTarget
-        } else {
-            musicVolume + (musicTarget - musicVolume).coerceIn(-step, step)
-        }
-        val mp = player ?: return
-        runCatching { mp.setVolume(musicVolume, musicVolume) }
-        if (musicVolume <= 0.005f && paused) {
-            runCatching { if (mp.isPlaying) mp.pause() else Unit }
-        } else if (!paused && musicVolume > 0.005f) {
-            runCatching { if (!mp.isPlaying) mp.start() else Unit }
+        for ((name, mp) in players) {
+            val target = if (name == track && prefs.musicOn && !paused) 0.55f else 0f
+            val cur = volumes[name] ?: 0f
+            val next = if (abs(cur - target) < 0.01f) target else
+                cur + (target - cur).coerceIn(-step, step)
+            volumes[name] = next
+            runCatching { mp.setVolume(next, next) }
+            if (next > 0.02f) {
+                runCatching { if (!mp.isPlaying) mp.start() }
+            } else if (next < 0.02f) {
+                runCatching { if (mp.isPlaying) mp.pause() }
+            }
         }
     }
 
     fun stopMusic() {
-        musicTarget = 0f
-        musicVolume = 0f
-        runCatching { player?.release() }
-        player = null
         track = null
+        for (mp in players.values) runCatching { mp.release() }
+        players.clear()
+        volumes.clear()
     }
 
     fun onPause() {
         paused = true
-        runCatching { player?.let { if (it.isPlaying) it.pause() } }
+        for (mp in players.values) runCatching { if (mp.isPlaying) mp.pause() }
     }
 
     fun onResume() {
         paused = false
-        runCatching {
-            player?.let {
-                it.setVolume(0f, 0f)
-                if (!it.isPlaying) it.start()
-            }
-        }
     }
 
     fun release() {
         runCatching { pool?.release() }
-        runCatching { player?.release() }
-        player = null
+        stopMusic()
     }
 }

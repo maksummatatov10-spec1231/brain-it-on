@@ -61,6 +61,8 @@ class Level(
     val param: Float,
     val time: Float,
     val maxShapes: Int,
+    /** Pencil budget in world units (metres of ink the player may draw). */
+    val ink: Float,
     val failOnBreak: Boolean,
     val objects: List<LevelObject>,
     val hints: List<FloatArray>
@@ -73,6 +75,9 @@ object LevelRepo {
 
     /** The floor slab is drawn below y = 0, so the view starts a bit lower. */
     const val GROUND_DEPTH = 1.0f
+
+    /** Default pencil budget: enough for a comfortable ramp on every level. */
+    const val DEFAULT_INK = 14f
 
     fun load(context: Context): List<Level> {
         val text = context.assets.open("levels.json").bufferedReader().use { it.readText() }
@@ -132,6 +137,7 @@ object LevelRepo {
             param = optFloat(o, "param", 0f),
             time = optFloat(o, "time", 20f),
             maxShapes = o.optInt("maxShapes", 2),
+            ink = optFloat(o, "ink", DEFAULT_INK),
             failOnBreak = o.optBoolean("failOnBreak", false),
             objects = objects,
             hints = hints

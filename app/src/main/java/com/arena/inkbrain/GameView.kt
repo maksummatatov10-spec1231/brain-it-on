@@ -7,14 +7,12 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.view.MotionEvent
-import android.view.VelocityTracker
 import android.view.View
 import com.arena.inkbrain.audio.SoundEngine
 import com.arena.inkbrain.data.Prefs
 import com.arena.inkbrain.model.Level
 import com.arena.inkbrain.model.LevelRepo
 import com.arena.inkbrain.render.Btn
-import com.arena.inkbrain.render.LevelCard
 import com.arena.inkbrain.render.Painter
 import com.arena.inkbrain.render.Ui
 import com.arena.inkbrain.session.LevelSession
@@ -34,7 +32,6 @@ class GameView(context: Context) : View(context) {
     private val ui = Ui(context, prefs)
     private val painter = Painter()
     private val sound = SoundEngine(context, prefs)
-    private val fxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
     private var levels: List<Level> = emptyList()
     private var levelIds: List<Int> = emptyList()
@@ -55,17 +52,20 @@ class GameView(context: Context) : View(context) {
     private var t = 0f
     private var fadeAlpha = 0f
 
-    private var scroll = 0f
-    private var scrollVel = 0f
-    private var dragging = false
-    private var scrollStart = 0f
-    private var cards: List<LevelCard> = emptyList()
-    private var contentH = 0f
-    private var velocity: VelocityTracker? = null
+    /** Lets the activity show its native (RecyclerView) level list instead of a canvas one. */
+    var onScreenChange: ((Screen) -> Unit)? = null
+
+    /** Star of a level, used by the native level list. */
+    fun starsOf(levelId: Int): Int = prefs.stars(levelId)
+
+    fun isUnlocked(level: Level): Boolean = prefs.unlockAll || starsOf(level.id) > 0 || level.id <= prefs.lastLevelId
+
+    val allLevels: List<Level> get() = levels
 
     private var paused = false
     private var winShown = false
     private var winShownTime = 0f
+    private var inkToasted = false
     private var screenAnim = 1f
     private var winSaved = false
     private var lastState: PlayState? = null
@@ -135,8 +135,6 @@ class GameView(context: Context) : View(context) {
 
     override fun onDetachedFromWindow() {
         sound.release()
-        velocity?.recycle()
-        velocity = null
         super.onDetachedFromWindow()
     }
 
@@ -192,8 +190,6 @@ class GameView(context: Context) : View(context) {
                 val s = session ?: return
                 if (!winShown && !paused) {
                     s.update(dt)
-                } else {
-                    s.fx.update(dt)
                 }
                 if (s.state == PlayState.WON && lastState != PlayState.WON) {
                     sound.play("win", 0.9f)
@@ -203,6 +199,10 @@ class GameView(context: Context) : View(context) {
                     sound.play("fail", 0.8f)
                 }
                 lastState = s.state
+                if (s.inkEmpty && !s.drawing && !inkToasted && s.state == PlayState.PLAYING) {
+                    inkToasted = true
+                    toast(ui.s("ink_empty"))
+                }
                 if (s.state == PlayState.WON && !winSaved && s.winTimer > 0.4f) {
                     winSaved = true
                     winShown = true
@@ -210,15 +210,6 @@ class GameView(context: Context) : View(context) {
                     prefs.setStars(levelId, s.stars)
                     prefs.setBestTime(levelId, s.totalSolveTime)
                     starsDirty = true
-                }
-            }
-
-            Screen.LEVELS -> {
-                if (!dragging) {
-                    if (Math.abs(scrollVel) > 1f) {
-                        scroll = clamp(scroll + scrollVel * dt, 0f, max(0f, contentH - height))
-                        scrollVel *= 0.92f
-                    } else scrollVel = 0f
                 }
             }
 
@@ -252,13 +243,8 @@ class GameView(context: Context) : View(context) {
 
             Screen.LEVELS -> {
                 sound.playMusic("menu")
-                if (cards.isEmpty() || cardsWorldWidthChanged(w)) {
-                    val (height0, list) = ui.layoutLevels(w, levels)
-                    contentH = height0
-                    cards = list
-                }
-                scroll = clamp(scroll, 0f, max(0f, contentH - h))
-                buttons = ui.drawLevelSelect(canvas, w, h, t, levels, cards, scroll, totalStars(), levels.size * 3)
+                // the grid itself is a native RecyclerView floating above this canvas
+                buttons = ui.drawLevelsHeader(canvas, w, h, t, totalStars(), levels.size * 3)
                 drawPressed(canvas)
             }
 
@@ -278,16 +264,6 @@ class GameView(context: Context) : View(context) {
         ui.fade(canvas, w, h, fadeAlpha)
     }
 
-    private var cachedWidth = 0f
-
-    private fun cardsWorldWidthChanged(w: Float): Boolean {
-        if (cachedWidth != w) {
-            cachedWidth = w
-            return true
-        }
-        return false
-    }
-
     private fun renderGame(canvas: Canvas, w: Float, h: Float) {
         val s = session ?: return
         sound.playMusic("game")
@@ -305,10 +281,10 @@ class GameView(context: Context) : View(context) {
         painter.drawWorld(canvas, s.engine, s, wScale, t)
         if (s.drawing) painter.drawStrokePreview(canvas, s.currentPoints, t)
         if (s.hintTime > 0f) {
-            val a = (255 * min(1f, s.hintTime)).toInt().coerceIn(0, 255)
-            painter.drawHint(canvas, s.level.hints, a, t)
+            val a = (255 * min(1f, s.hintTime / 0.5f)).toInt().coerceIn(0, 255)
+            val progress = ((5f - s.hintTime) / 0.85f).coerceIn(0f, 1f)
+            painter.drawHint(canvas, s.level.hints, progress, a, t)
         }
-        s.fx.draw(canvas, fxPaint)
         canvas.restore()
 
         buttons = ui.drawHud(
@@ -370,8 +346,6 @@ class GameView(context: Context) : View(context) {
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val x = event.x
         val y = event.y
-        if (velocity == null) velocity = VelocityTracker.obtain()
-        velocity?.addMovement(event)
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -382,11 +356,6 @@ class GameView(context: Context) : View(context) {
                 if (pressed == null) {
                     when (screen) {
                         Screen.GAME -> startStroke(x, y)
-                        Screen.LEVELS -> {
-                            dragging = true
-                            scrollStart = scroll
-                            scrollVel = 0f
-                        }
                         else -> {}
                     }
                 } else {
@@ -398,9 +367,6 @@ class GameView(context: Context) : View(context) {
 
             MotionEvent.ACTION_MOVE -> {
                 dragDist = max(dragDist, hypot(x - downX, y - downY))
-                if (screen == Screen.LEVELS && dragging) {
-                    scroll = clamp(scrollStart - (y - downY), 0f, max(0f, contentH - height))
-                }
                 if (screen == Screen.GAME && session?.drawing == true) {
                     moveStroke(x, y)
                 }
@@ -414,12 +380,6 @@ class GameView(context: Context) : View(context) {
             MotionEvent.ACTION_UP -> {
                 if (screen == Screen.GAME && session?.drawing == true) {
                     endStroke()
-                }
-                if (screen == Screen.LEVELS && dragging) {
-                    dragging = false
-                    velocity?.computeCurrentVelocity(1000)
-                    val vy = velocity?.yVelocity ?: 0f
-                    if (Math.abs(vy) > 300f) scrollVel = -vy * 0.8f
                 }
                 val b = pressed
                 pressed = null
@@ -436,7 +396,6 @@ class GameView(context: Context) : View(context) {
                 }
                 pressed = null
                 ui.onPress(null)
-                dragging = false
                 return true
             }
         }
@@ -466,6 +425,10 @@ class GameView(context: Context) : View(context) {
     private fun moveStroke(x: Float, y: Float) {
         val s = session ?: return
         s.moveStroke(toWorldX(x), toWorldY(y))
+        if (s.drawing && s.inkLeft <= 0.005f) {
+            // pencil is empty: the stroke is finalised right away
+            endStroke()
+        }
     }
 
     private fun endStroke() {
@@ -544,7 +507,7 @@ class GameView(context: Context) : View(context) {
         toastTime = 1.6f
     }
 
-    private fun openLevel(id: Int) {
+    fun openLevel(id: Int) {
         val level = levels.firstOrNull { it.id == id } ?: return
         levelId = id
         prefs.lastLevelId = id
@@ -563,9 +526,11 @@ class GameView(context: Context) : View(context) {
         winSaved = false
         lastState = null
         levelOpenTime = 0f
+        inkToasted = false
         screen = Screen.GAME
         screenAnim = 0f
         sound.playMusic("game")
+        onScreenChange?.invoke(screen)
     }
 
     private fun restartLevel() {
@@ -573,6 +538,7 @@ class GameView(context: Context) : View(context) {
         s.start(0f)
         lastState = null
         levelOpenTime = 0f
+        inkToasted = false
         fadeAlpha = 0.5f
     }
 
@@ -648,9 +614,6 @@ class GameView(context: Context) : View(context) {
         screen = target
         screenAnim = 0f
         pressed = null
-        if (target == Screen.LEVELS) {
-            scroll = 0f
-            scrollVel = 0f
-        }
+        onScreenChange?.invoke(target)
     }
 }

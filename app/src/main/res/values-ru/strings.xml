@@ -72,4 +72,5 @@
     <string name="goal_25">Прорвись сквозь стеклянную стену</string>
     <string name="tip_draw">Проведи пальцем — фигура станет твёрдой, когда отпустишь</string>
     <string name="tip_undo">Кнопка «Заново» очищает поле</string>
+    <string name="ink_empty">Чернила закончились - нажми перезапуск</string>
 </resources>

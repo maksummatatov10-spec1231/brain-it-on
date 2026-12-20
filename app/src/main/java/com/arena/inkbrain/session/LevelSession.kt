@@ -3,9 +3,9 @@ package com.arena.inkbrain.session
 import com.arena.inkbrain.model.GoalType
 import com.arena.inkbrain.model.Level
 import com.arena.inkbrain.model.Mat
+import com.arena.inkbrain.model.ObjType
 import com.arena.inkbrain.physics.Engine
 import com.arena.inkbrain.physics.GObj
-import com.arena.inkbrain.render.Fx
 import com.arena.inkbrain.util.clamp
 import com.arena.inkbrain.util.dist
 import com.arena.inkbrain.util.wrapAngle
@@ -16,10 +16,16 @@ import kotlin.math.sqrt
 
 enum class PlayState { INTRO, PLAYING, WON, LOST }
 
+/**
+ * One playable level: physics engine, pencil budget and the win / lose rules.
+ *
+ * Simulation is advanced with a fixed 120 Hz timestep so motion is identical on
+ * every device and never jitters when a frame takes a little longer (that was the
+ * source of the constant micro-stutter on levels).
+ */
 class LevelSession(val level: Level) {
 
     val engine = Engine()
-    val fx = Fx()
 
     var state: PlayState = PlayState.INTRO
         private set
@@ -31,9 +37,17 @@ class LevelSession(val level: Level) {
     var shake = 0f
     var winTimer = 0f
     var loseTimer = 0f
-    var failReason: Int = 0        // 0 = none, 1 = broken, 2 = out of ink
+    var failReason: Int = 0        // 0 = none, 1 = broken cup, 2 = out of ink / shapes
     var drawLimitReached = false
     var hintTime = 0f
+
+    /** Pencil budget: metres of ink the player may still draw on this level. */
+    var inkLeft: Float = level.ink
+        private set
+    var inkEmpty = false
+        private set
+    var blocked = false
+        private set
 
     /** Camera height for this level: content top + a little headroom. */
     var viewHeight = 13f
@@ -43,27 +57,32 @@ class LevelSession(val level: Level) {
     var onImpactSound: ((Float) -> Unit)? = null
     var onBreakSound: (() -> Unit)? = null
 
-    val currentPoints = ArrayList<Vec2>(64)
+    val currentPoints = ArrayList<Vec2>(128)
     var drawing = false
         private set
 
     private var insideTimer = 0f
-    private var trailTick = 0
+    private var accum = 0f
     private var cachedGoalRect: FloatArray? = null
+    private val cachedZoneRect = FloatArray(4)
+    private var hasCachedZone = false
     private val targets = ArrayList<GObj>(4)
     private val touchTimers = HashMap<GObj, Float>()
 
+    val inkFrac: Float get() = if (level.ink <= 0f) 0f else (inkLeft / level.ink).coerceIn(0f, 1f)
+
+    private val drawLeft = 0.2f
+    private val drawRight = 10.6f
+
     init {
-        engine.onImpact = { _, x, y, strength ->
-            fx.dust(x, y, (2 + (strength * 5).toInt()), 0.7f + strength)
+        engine.onImpact = { _, _, _, strength ->
             if (strength > 0.55f) shake = max(shake, strength * 0.5f)
             onImpactSound?.invoke(strength)
         }
         engine.onBreak = { obj ->
-            fx.sparks(obj.posX(), obj.posY(), 18, 0xBFE9FF, 1.4f)
-            fx.dust(obj.posX(), obj.posY(), 10, 1.2f, 0xE6F4FF)
             shake = max(shake, 0.8f)
             onBreakSound?.invoke()
+            if (obj.tag == level.goalTag) failReason = 1
         }
     }
 
@@ -71,7 +90,6 @@ class LevelSession(val level: Level) {
         engine.load(level)
         viewHeight = computeViewHeight()
         engine.worldHeight = max(worldHeight, viewHeight)
-        fx.clear()
         state = PlayState.INTRO
         introTime = 0f
         playTime = 0f
@@ -85,11 +103,16 @@ class LevelSession(val level: Level) {
         drawLimitReached = false
         hintTime = 0f
         insideTimer = 0f
+        accum = 0f
+        inkLeft = level.ink
+        inkEmpty = false
+        blocked = false
         touchTimers.clear()
+        hasCachedZone = false
         cachedGoalRect = engine.zoneRect(level.zoneTag)
         targets.clear()
         for (o in engine.objects) {
-            if (o.tag == level.goalTag && o.type != com.arena.inkbrain.model.ObjType.PIVOT) targets.add(o)
+            if (o.tag == level.goalTag && o.type != ObjType.PIVOT) targets.add(o)
         }
     }
 
@@ -97,8 +120,7 @@ class LevelSession(val level: Level) {
         var top = 7.5f
         for (o in engine.objects) {
             when (o.type) {
-                com.arena.inkbrain.model.ObjType.GROUND,
-                com.arena.inkbrain.model.ObjType.WALL -> continue
+                ObjType.GROUND, ObjType.WALL -> continue
                 else -> {}
             }
             var h = 0f
@@ -120,9 +142,9 @@ class LevelSession(val level: Level) {
 
     fun canDrawAt(x: Float, y: Float): Boolean {
         if (state != PlayState.PLAYING) return false
-        if (x < 0.2f || x > 10.6f || y < 0.2f || y > engine.worldHeight - 0.2f) return false
+        if (x < drawLeft || x > drawRight || y < 0.2f || y > engine.worldHeight - 0.2f) return false
         for (z in engine.objects) {
-            if (z.type != com.arena.inkbrain.model.ObjType.NODRAW) continue
+            if (z.type != ObjType.NODRAW) continue
             if (x > z.zx - z.zw / 2f && x < z.zx + z.zw / 2f &&
                 y > z.zy - z.zh / 2f && y < z.zy + z.zh / 2f
             ) return false
@@ -138,6 +160,15 @@ class LevelSession(val level: Level) {
             lastStrokeError = 0.7f
             return false
         }
+        if (inkLeft < 0.3f) {
+            inkEmpty = true
+            lastStrokeError = 0.9f
+            return false
+        }
+        if (!canDrawAt(x, y)) {
+            lastStrokeError = 0.5f
+            return false
+        }
         // don't even start inside solid geometry
         if (!engine.isFreeSpace(listOf(Vec2(x, y)), 0.02f)) {
             lastStrokeError = 0.5f
@@ -146,15 +177,69 @@ class LevelSession(val level: Level) {
         currentPoints.clear()
         currentPoints.add(Vec2(x, y))
         drawing = true
+        blocked = false
         return true
     }
 
+    /**
+     * Extends the stroke. The line stops exactly at the map border or at any solid
+     * object (ball, platform, cup, ink already on the board); when the finger comes
+     * back into free space the stroke snaps straight to it again.
+     */
     fun moveStroke(x: Float, y: Float) {
         if (!drawing) return
+        if (inkLeft <= 0.005f) {
+            inkEmpty = true
+            return
+        }
+        if (currentPoints.isEmpty()) return
+        val bx = clamp(x, drawLeft, drawRight)
+        val by = clamp(y, 0.2f, engine.worldHeight - 0.2f)
         val last = currentPoints.last()
-        if (dist(last.x, last.y, x, y) < 0.055f) return
-        if (currentPoints.size > 140) return
+        if (dist(last.x, last.y, bx, by) < 0.045f) return
+        if (currentPoints.size > 260) return
+
+        if (!canDrawAt(bx, by)) {
+            blocked = true
+            return
+        }
+
+        val t = engine.drawBlockT(last.x, last.y, bx, by, 0.1f)
+        if (t < 0.999f) {
+            val stopT = max(0f, t - 0.012f)
+            val hx = last.x + (bx - last.x) * stopT
+            val hy = last.y + (by - last.y) * stopT
+            if (dist(last.x, last.y, hx, hy) > 0.035f) commit(hx, hy)
+            blocked = true
+            return
+        }
+        blocked = false
+        commit(bx, by)
+    }
+
+    /** Adds a point and pays for it from the pencil budget. */
+    private fun commit(x: Float, y: Float) {
+        if (currentPoints.isEmpty()) {
+            currentPoints.add(Vec2(x, y))
+            return
+        }
+        val last = currentPoints.last()
+        val len = dist(last.x, last.y, x, y)
+        if (len < 1e-4f) return
+        if (len > inkLeft) {
+            val k = inkLeft / len
+            currentPoints.add(Vec2(last.x + (x - last.x) * k, last.y + (y - last.y) * k))
+            inkLeft = 0f
+            inkEmpty = true
+            lastStrokeError = 0.9f
+            return
+        }
+        inkLeft -= len
         currentPoints.add(Vec2(x, y))
+        if (inkLeft <= 0.02f) {
+            inkLeft = 0f
+            inkEmpty = true
+        }
     }
 
     /** true when a solid shape was created */
@@ -167,7 +252,11 @@ class LevelSession(val level: Level) {
 
         var length = 0f
         for (i in 0 until raw.size - 1) length += dist(raw[i].x, raw[i].y, raw[i + 1].x, raw[i + 1].y)
-        if (length < 0.16f) return false
+        if (length < 0.16f) {
+            // refund a tap that produced nothing
+            inkLeft = clamp(inkLeft + length, 0f, level.ink)
+            return false
+        }
 
         val simplified = simplify(raw, 0.045f)
         // trim the parts that overlap solid stuff / forbidden zones
@@ -188,8 +277,6 @@ class LevelSession(val level: Level) {
 
         val obj = engine.addStroke(allowed, Mat.INK, strokesUsed + 1) ?: return false
         strokesUsed++
-        fx.inkDrop(allowed.first().x, allowed.first().y, 4)
-        fx.inkDrop(allowed.last().x, allowed.last().y, 4)
         shake = max(shake, 0.12f)
         if (strokesUsed > level.maxShapes) drawLimitReached = true
         return obj.alive
@@ -198,6 +285,7 @@ class LevelSession(val level: Level) {
     fun cancelStroke() {
         drawing = false
         currentPoints.clear()
+        blocked = false
     }
 
     private fun simplify(pts: List<Vec2>, eps: Float): List<Vec2> {
@@ -240,12 +328,33 @@ class LevelSession(val level: Level) {
 
     // ------------------------------------------------------------------ update
 
+    /**
+     * Fixed timestep: the world always advances in 1/120 s slices, no matter how the
+     * frame times of the device look. This removes the micro-freezes and keeps the
+     * motion of the ball smooth and predictable.
+     */
     fun update(dt: Float) {
+        accum += dt.coerceIn(0f, 0.12f)
+        var guard = 0
+        while (accum >= STEP && guard < 14) {
+            fixedStep(STEP)
+            accum -= STEP
+            guard++
+        }
+        if (guard >= 14) accum = 0f
+
+        shake = max(0f, shake - dt * 2.4f)
+        hintTime = max(0f, hintTime - dt)
+        lastStrokeError = max(0f, lastStrokeError - dt)
+        if (!drawing) blocked = false
+    }
+
+    private fun fixedStep(dt: Float) {
         when (state) {
             PlayState.INTRO -> {
                 introTime += dt
-                engine.step(dt * 0.4f)
-                if (introTime > 0.65f && !drawing) state = PlayState.PLAYING
+                engine.step(dt)
+                if (introTime > 0.45f && !drawing) state = PlayState.PLAYING
             }
 
             PlayState.PLAYING -> {
@@ -256,21 +365,15 @@ class LevelSession(val level: Level) {
                     state = PlayState.LOST
                     failReason = 1
                     loseTimer = 0f
-                    fx.dust(5.4f, 3f, 0, 0f)
                     return
                 }
-                if (checkGoal()) {
+                if (checkGoal(dt)) {
                     state = PlayState.WON
                     winTimer = 0f
                     totalSolveTime = playTime
                     stars = 1
                     if (timeLeft > 0f) stars++
                     if (strokesUsed <= level.maxShapes) stars++
-                    val gx = engine.zoneRect(level.zoneTag)?.let { it[0] + it[2] / 2f } ?: 5.4f
-                    val gy = engine.zoneRect(level.zoneTag)?.let { it[1] + it[3] / 2f } ?: 3f
-                    fx.confetti(gx, gy, 36)
-                    fx.stars(gx, gy, 22)
-                    fx.sparks(gx, gy, 14, 0xFFFFFF, 1.2f)
                     shake = max(shake, 0.55f)
                 }
             }
@@ -285,21 +388,7 @@ class LevelSession(val level: Level) {
                 engine.step(dt)
             }
         }
-
-        fx.update(dt)
-        shake = max(0f, shake - dt * 2.4f)
-        hintTime = max(0f, hintTime - dt)
-        lastStrokeError = max(0f, lastStrokeError - dt)
         for (o in engine.objects) if (o.hitFlash > 0f) o.hitFlash -= dt
-        if (drawing) {
-            // subtle particle trail while inking (throttled: every 3rd frame)
-            trailTick++
-            if (trailTick >= 3) {
-                trailTick = 0
-                val p = currentPoints.lastOrNull()
-                if (p != null) fx.inkDrop(p.x, p.y, 1)
-            }
-        }
     }
 
     private fun checkFail(): Boolean {
@@ -315,7 +404,7 @@ class LevelSession(val level: Level) {
             lastStrokeError = 0f
             return
         }
-        hintTime = 3.2f
+        hintTime = 5f
     }
 
     // ------------------------------------------------------------------ goals
@@ -337,7 +426,16 @@ class LevelSession(val level: Level) {
         return dx * dx + dy * dy <= r * r
     }
 
-    private fun checkGoal(): Boolean {
+    /** Zone rect without allocating: the goal zone of most levels never moves. */
+    private fun zoneRect(): FloatArray? {
+        if (hasCachedZone) return cachedZoneRect
+        val r = engine.zoneRect(level.zoneTag) ?: return null
+        System.arraycopy(r, 0, cachedZoneRect, 0, 4)
+        hasCachedZone = true
+        return cachedZoneRect
+    }
+
+    private fun checkGoal(dt: Float): Boolean {
         val e = engine
         when (level.goalType) {
             GoalType.DRAW_ANY -> {
@@ -345,13 +443,13 @@ class LevelSession(val level: Level) {
             }
 
             GoalType.TOUCH_ZONE -> {
-                val rect = cachedGoalRect ?: e.zoneRect(level.zoneTag) ?: return false
+                val rect = zoneRect() ?: return false
                 val objects = e.objects
                 var i = 0
                 while (i < objects.size) {
                     val o = objects[i]
                     i++
-                    if (!o.alive || o.tag != level.goalTag || o.type == com.arena.inkbrain.model.ObjType.PIVOT) continue
+                    if (!o.alive || o.tag != level.goalTag || o.type == ObjType.PIVOT) continue
                     val r = max(0.12f, o.boundRadius() * 0.62f)
                     if (circleInRect(o.posX(), o.posY(), r, rect)) return true
                 }
@@ -359,7 +457,7 @@ class LevelSession(val level: Level) {
             }
 
             GoalType.IN_ZONE, GoalType.ALL_IN_ZONE -> {
-                val rect = cachedGoalRect ?: e.objectRect(level.zoneTag) ?: return false
+                val rect = cachedGoalRect ?: zoneRect() ?: e.objectRect(level.zoneTag) ?: return false
                 if (targets.isEmpty()) return false
                 var allInside = true
                 var anyInside = false
@@ -369,7 +467,7 @@ class LevelSession(val level: Level) {
                     val slow = vlen(o) < 2.6f
                     if (inside && slow) {
                         anyInside = true
-                        touchTimers[o] = (touchTimers[o] ?: 0f) + 0.016f
+                        touchTimers[o] = (touchTimers[o] ?: 0f) + dt
                     } else {
                         allInside = false
                         touchTimers[o] = 0f
@@ -380,7 +478,7 @@ class LevelSession(val level: Level) {
                 } else {
                     if (anyInside && targets.any { (touchTimers[it] ?: 0f) > 0.24f }) return true
                 }
-                insideTimer += 0.016f
+                insideTimer += dt
                 return false
             }
 
@@ -412,16 +510,20 @@ class LevelSession(val level: Level) {
             }
 
             GoalType.HOLD -> {
-                val rect = cachedGoalRect ?: e.zoneRect(level.zoneTag) ?: return false
+                val rect = zoneRect() ?: return false
                 var held = false
                 for (o in targets) {
                     if (o.posX() > rect[0] && o.posX() < rect[0] + rect[2] &&
                         o.posY() > rect[1] && o.posY() < rect[1] + rect[3] && vlen(o) < 1.2f
                     ) held = true
                 }
-                if (held) insideTimer += 0.016f else insideTimer = 0f
+                if (held) insideTimer += dt else insideTimer = 0f
                 return insideTimer > 1.2f
             }
         }
+    }
+
+    companion object {
+        const val STEP = 1f / 120f
     }
 }

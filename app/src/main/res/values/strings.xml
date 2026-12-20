@@ -72,4 +72,5 @@
     <string name="goal_25">Break through the glass wall</string>
     <string name="tip_draw">Swipe to draw — the shape becomes solid when you lift your finger</string>
     <string name="tip_undo">Tap the restart button to wipe the board</string>
+    <string name="ink_empty">Out of ink - tap restart</string>
 </resources>

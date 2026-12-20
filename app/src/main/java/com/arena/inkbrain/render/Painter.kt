@@ -566,55 +566,66 @@ class Painter {
      * forward, with a pen dot showing where the stroke starts and where it ends.
      * The player traces over it with a finger.
      */
-    fun drawHint(canvas: Canvas, hints: List<FloatArray>, alpha: Int, t: Float) {
+    fun drawHint(canvas: Canvas, hints: List<FloatArray>, progress: Float, alpha: Int, t: Float) {
         if (hints.isEmpty() || alpha <= 2) return
-        val phase = t * 0.55f
-        if (kotlin.math.abs(phase - dashPhase) > 0.02f) {
-            dashPhase = phase
-            dash = DashPathEffect(floatArrayOf(0.34f, 0.26f), phase % 0.6f)
-        }
-        val dashEffect = dash
-        hintPaint.pathEffect = dashEffect
-        hintPaint.strokeCap = Paint.Cap.ROUND
-
-        var h = 0
-        while (h < hints.size) {
-            val arr = hints[h]
-            h++
+        val p = progress.coerceIn(0f, 1f)
+        for (arr in hints) {
             if (arr.size < 4) continue
+            val n = arr.size / 2
+            var total = 0f
+            for (i in 0 until n - 1) {
+                val dx = arr[(i + 1) * 2] - arr[i * 2]
+                val dy = arr[(i + 1) * 2 + 1] - arr[i * 2 + 1]
+                total += kotlin.math.sqrt(dx * dx + dy * dy)
+            }
+            if (total < 0.05f) continue
+            val reveal = total * p
+
             strokePath.reset()
             strokePath.moveTo(arr[0], arr[1])
-            var i = 2
-            while (i < arr.size - 1) {
-                strokePath.lineTo(arr[i], arr[i + 1])
-                i += 2
+            var walked = 0f
+            var tipX = arr[0]
+            var tipY = arr[1]
+            for (i in 0 until n - 1) {
+                val x0 = arr[i * 2]
+                val y0 = arr[i * 2 + 1]
+                val x1 = arr[(i + 1) * 2]
+                val y1 = arr[(i + 1) * 2 + 1]
+                val seg = kotlin.math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))
+                if (walked + seg <= reveal) {
+                    strokePath.lineTo(x1, y1)
+                    walked += seg
+                    tipX = x1
+                    tipY = y1
+                } else {
+                    val k = ((reveal - walked) / seg).coerceIn(0f, 1f)
+                    tipX = x0 + (x1 - x0) * k
+                    tipY = y0 + (y1 - y0) * k
+                    strokePath.lineTo(tipX, tipY)
+                    break
+                }
             }
 
-            // soft glow under the dashes
-            hintPaint.color = Color.argb((alpha * 0.30f).toInt(), 255, 196, 84)
-            hintPaint.strokeWidth = 0.34f
+            // flat ghost ink: a wide translucent band with a crisp core
+            hintPaint.pathEffect = null
+            hintPaint.color = Color.argb((alpha * 0.22f).toInt(), 255, 190, 70)
+            hintPaint.strokeWidth = 0.46f
             canvas.drawPath(strokePath, hintPaint)
-
-            // crisp dashes
-            hintPaint.color = Color.argb((alpha * 0.92f).toInt(), 255, 170, 48)
+            hintPaint.color = Color.argb((alpha * 0.95f).toInt(), 255, 168, 42)
             hintPaint.strokeWidth = 0.13f
             canvas.drawPath(strokePath, hintPaint)
 
-            // start dot + finish ring, so the direction is obvious
-            hintPaint.pathEffect = null
-            fill.shader = null
-            fill.color = Color.argb((alpha * 0.85f).toInt(), 255, 170, 48)
-            canvas.drawCircle(arr[0], arr[1], 0.17f, fill)
-            fill.color = Color.argb(alpha, 255, 255, 255)
-            canvas.drawCircle(arr[0], arr[1], 0.08f, fill)
-
-            val ex = arr[arr.size - 2]
-            val ey = arr[arr.size - 1]
-            val pulse = 0.5f + 0.5f * sin(t * 6f)
-            hintPaint.color = Color.argb((alpha * 0.9f).toInt(), 255, 170, 48)
-            hintPaint.strokeWidth = 0.10f
-            canvas.drawCircle(ex, ey, 0.12f + 0.07f * pulse, hintPaint)
-            hintPaint.pathEffect = dashEffect
+            // pencil tip: a small pulsing dot shows where the guide wants the finger
+            if (p < 0.999f) {
+                hintPaint.color = Color.argb(alpha, 255, 214, 130)
+                hintPaint.strokeWidth = 0.1f
+                canvas.drawCircle(tipX, tipY, 0.13f + 0.05f * kotlin.math.sin(t * 8f), hintPaint)
+            } else {
+                // arrow head at the end of the guide
+                hintPaint.color = Color.argb((alpha * 0.9f).toInt(), 255, 168, 42)
+                hintPaint.strokeWidth = 0.11f
+                canvas.drawCircle(arr[(n - 1) * 2], arr[(n - 1) * 2 + 1], 0.14f, hintPaint)
+            }
         }
         hintPaint.pathEffect = null
     }

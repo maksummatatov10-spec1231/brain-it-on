@@ -22,6 +22,7 @@ import com.arena.inkbrain.util.waveNoise
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.max
 import kotlin.math.sin
 
 class Btn(val id: String, val rect: RectF, var label: String, var style: Int = 0)
@@ -43,6 +44,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         textAlign = Paint.Align.CENTER
     }
     private val path = Path()
+    private val miniPath = Path()
     private val dashOutline: PathEffect = DashPathEffect(floatArrayOf(dp * 7f, dp * 6f), 0f)
     private val strCache = HashMap<String, String>()
     private var wrappedSource: String = ""
@@ -460,59 +462,13 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         return Pair(y + dp * 40f, cards)
     }
 
-    fun drawLevelSelect(
-        c: Canvas, w: Float, h: Float, t: Float, levels: List<Level>,
-        cards: List<LevelCard>, scroll: Float, totalStars: Int, maxStars: Int
+    /** Back button + title + star counter. The grid is a native list floating above. */
+    fun drawLevelsHeader(
+        c: Canvas, w: Float, h: Float, t: Float, totalStars: Int, maxStars: Int
     ): List<Btn> {
         lastCanvas = c
         heightPx = h
         val btns = beginFrame()
-        c.save()
-        c.translate(0f, -scroll)
-
-        var lastPack = -1
-        for (item in cards) {
-            val lv = levels.firstOrNull { it.id == item.levelId } ?: continue
-            if (lv.pack != lastPack) {
-                lastPack = lv.pack
-                val packKey = when (lv.pack) {
-                    1 -> "pack_basics"
-                    2 -> "pack_materials"
-                    else -> "pack_mechanics"
-                }
-                text.textAlign = Paint.Align.LEFT
-                text.textSize = dp * 17f
-                text.typeface = boldFace
-                text.color = ink
-                c.drawText(s(packKey), item.x, item.y - dp * 18f, text)
-                text.textAlign = Paint.Align.CENTER
-            }
-            val r = item.rect
-            // cull cards that are outside the viewport (cheap frames while scrolling)
-            if (r.bottom + scroll < -dp * 80f || r.top + scroll > heightPx + 80f * dp) continue
-            val stars = prefs.stars(lv.id)
-            val locked = !prefs.unlockAll && stars == 0 && lv.id > prefs.lastLevelId
-            // card body
-            round(c, r.left, r.top + dp * 3f, r.width(), r.height(), dp * 18f, 0x1F000000)
-            round(c, r.left, r.top, r.width(), r.height(), dp * 18f, if (locked) 0xCCFFFFFF.toInt() else card)
-            if (stars > 0) {
-                roundStroke(c, r.left + 1f, r.top + 1f, r.width() - 2f, r.height() - 2f, dp * 18f, 0x44FFB43D, dp * 1.6f)
-            }
-            label(c, lv.id.toString(), r.centerX(), r.top + r.height() * 0.4f, r.height() * 0.33f, if (locked) 0xFFB9C2D0.toInt() else ink, true)
-            if (locked) {
-                drawIcon(c, "pause", r.centerX(), r.top + r.height() * 0.74f, r.height() * 0.16f, 0xFFB9C2D0.toInt())
-            } else {
-                val sy = r.top + r.height() * 0.76f
-                val spacing = r.width() * 0.19f
-                for (i in 0 until 3) {
-                    star(c, r.centerX() + (i - 1) * spacing, sy, r.width() * 0.1f, i < stars, if (i < stars) gold else goldDeep)
-                }
-            }
-            button("level:${lv.id}", "", 3, r.left, r.top, r.width(), r.height(), btns)
-        }
-        c.restore()
-
-        // header
         fill.shader = LinearGradient(0f, 0f, 0f, dp * 84f, 0xFFFFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, dp * 84f, fill)
         fill.shader = null
@@ -610,6 +566,17 @@ class Ui(private val context: Context, private val prefs: Prefs) {
             px + dp * 4f, pipY, dp * 12f, if (session.strokesUsed > level.maxShapes) 0xFFE5484D.toInt() else inkSoft, true
         )
 
+        // pencil budget: a tiny pencil + a bar right under the timer bar
+        val inkY = barY + dp * 9.5f
+        val inkColor = if (session.inkFrac > 0.02f) ink else 0xFFC9D1DD.toInt()
+        drawPencil(c, cx0 + dp * 20f, inkY + dp * 2.5f, dp * 5f, inkColor)
+        val inkX = cx0 + dp * 30f
+        val inkW = barW - dp * 14f
+        round(c, inkX, inkY, inkW, dp * 5f, dp * 2.5f, 0x1A000000)
+        if (session.inkFrac > 0.003f) {
+            round(c, inkX, inkY, max(dp * 5f, inkW * session.inkFrac), dp * 5f, dp * 2.5f, inkColor)
+        }
+
         // right side: timer text
         text.textAlign = Paint.Align.RIGHT
         text.textSize = dp * 17f
@@ -671,6 +638,23 @@ class Ui(private val context: Context, private val prefs: Prefs) {
     }
 
     // ---------------------------------------------------------------- panels
+
+    /** A 9 px pencil, drawn flat: body + tip. */
+    private fun drawPencil(c: Canvas, x: Float, y: Float, sz: Float, color: Int) {
+        fill.shader = null
+        fill.alpha = 255
+        fill.color = color
+        c.save()
+        c.rotate(-38f, x, y)
+        c.drawRect(x - sz, y - sz * 0.22f, x + sz * 0.5f, y + sz * 0.22f, fill)
+        miniPath.reset()
+        miniPath.moveTo(x + sz * 0.55f, y - sz * 0.22f)
+        miniPath.lineTo(x + sz * 1.15f, y)
+        miniPath.lineTo(x + sz * 0.55f, y + sz * 0.22f)
+        miniPath.close()
+        c.drawPath(miniPath, fill)
+        c.restore()
+    }
 
     private fun dim(c: Canvas, w: Float, h: Float, alpha: Int) {
         fill.shader = null

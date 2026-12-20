@@ -9,12 +9,15 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.widget.FrameLayout
 import com.arena.inkbrain.data.Prefs
+import com.arena.inkbrain.ui.LevelsPanel
 import java.util.Locale
 
 class MainActivity : Activity() {
 
     private var gameView: GameView? = null
+    private var levelsPanel: LevelsPanel? = null
 
     /** Applies the language chosen in settings before any resource lookup happens. */
     override fun attachBaseContext(newBase: Context) {
@@ -42,9 +45,45 @@ class MainActivity : Activity() {
             text.setPadding(48, 240, 48, 48)
             text
         }
-        if (view is GameView) gameView = view
-        setContentView(view)
+        if (view is GameView) {
+            gameView = view
+            val root = FrameLayout(this)
+            root.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            val panel = LevelsPanel(this)
+            panel.listener = LevelsPanel.Listener { id -> view.openLevel(id) }
+            panel.bind(view.allLevels, { id -> view.starsOf(id) }, { level -> view.isUnlocked(level) })
+            panel.visibility = View.GONE
+            val lp = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+            lp.topMargin = (86f * resources.displayMetrics.density).toInt()
+            root.addView(panel, lp)
+            view.onScreenChange = { screen -> showLevels(screen == Screen.LEVELS) }
+            levelsPanel = panel
+            setContentView(root)
+        } else {
+            setContentView(view)
+        }
     }
+
+    /** The native level list lives above the canvas; it is shown in one place only. */
+    private fun showLevels(show: Boolean) {
+        val panel = levelsPanel ?: return
+        if (show) {
+            panel.refresh()
+            panel.scrollToTop()
+            panel.visibility = View.VISIBLE
+            panel.alpha = 0f
+            panel.translationY = 26f * resources.displayMetrics.density
+            panel.animate().alpha(1f).translationY(0f).setDuration(200).start()
+        } else if (panel.visibility == View.VISIBLE) {
+            panel.animate().alpha(0f).setDuration(140).withEndAction {
+                if (panel.alpha < 0.05f) panel.visibility = View.GONE
+            }.start()
+        }
+    }
+
+    internal fun debugGameView(): GameView? = gameView
+
+    internal fun debugLevelsPanel(): LevelsPanel? = levelsPanel
 
     private fun hideSystemUi() = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
