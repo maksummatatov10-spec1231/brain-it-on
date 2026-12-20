@@ -651,7 +651,7 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         val btns = ArrayList<Btn>()
         dim(c, w, h, 120)
         val cw = w * 0.9f
-        val chh = h * 0.5f
+        val chh = h * 0.62f
         val x = (w - cw) / 2f
         val y = (h - chh) / 2f
         // The panel used to start at scale 0 and stay invisible when the session
@@ -666,15 +666,15 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         label(c, s("win_title"), w / 2f, y + dp * 54f, dp * 32f, ink, true)
         label(c, s("level_label", levelId), w / 2f, y + dp * 82f, dp * 14f, inkSoft)
 
-        // buttons first: the middle block is centred in the space that is left
-        val bw = cw - dp * 56f
-        val bh = dp * 58f
         val nextTop = y + chh - dp * 158f
-        val midTop = y + dp * 118f
-        val midBottom = nextTop - dp * 26f
+        // the middle block is measured, then centred between header and buttons
+        val starR = dp * 30f
+        val blockH = starR * 2f + dp * 20f + dp * 34f * 2f + dp * 26f + dp * 18f
+        val midTop = y + dp * 108f
+        val midBottom = nextTop - dp * 20f
+        val blockTop = midTop + ((midBottom - midTop) - blockH) * 0.5f
 
-        val starY = midTop + (midBottom - midTop) * 0.30f
-        val starR = dp * 33f
+        val starY = blockTop + starR
         for (i in 0 until 3) {
             val delay = 0.16f + i * 0.16f
             val k = easeOutBack(((t - delay) / 0.30f).coerceIn(0f, 1f))
@@ -689,10 +689,10 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         val earnedTime = stars >= 2
         val earnedShapes = stars >= 3
         text.textAlign = Paint.Align.LEFT
-        text.textSize = dp * 14.5f
+        text.textSize = dp * 14f
         text.typeface = medFace
-        val lx = x + dp * 44f
-        var lineY = midTop + (midBottom - midTop) * 0.66f
+        val lx = x + dp * 40f
+        var lineY = starY + starR + dp * 34f
         for ((ok, txt) in listOf(earnedTime to s("win_star_time"), earnedShapes to s("win_star_shapes"))) {
             fill.shader = null
             fill.alpha = 255
@@ -701,12 +701,12 @@ class Ui(private val context: Context, private val prefs: Prefs) {
             if (ok) drawIcon(c, "check", lx, lineY, dp * 11f, Color.WHITE)
             text.color = if (ok) ink else 0xFF9AA5B5.toInt()
             c.drawText(txt, lx + dp * 18f, lineY + dp * 5f, text)
-            lineY += dp * 30f
+            lineY += dp * 34f
         }
         text.textAlign = Paint.Align.CENTER
         label(
             c, s("win_best", fmtSeconds(if (bestTime > 0f) bestTime else solveTime)),
-            w / 2f, midBottom, dp * 13f, inkSoft
+            w / 2f, lineY + dp * 12f, dp * 13f, inkSoft
         )
 
         val nextBtn = Btn("next", RectF(x + dp * 28f, nextTop, x + dp * 28f + bw, nextTop + bh), s("btn_next"))
@@ -760,8 +760,8 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         val appear = easeOutBack((t / 0.35f).coerceIn(0f, 1f))
         c.save()
         c.scale(appear, appear, w / 2f, h / 2f)
-        round(c, x, y + dp * 6f, cw, chh, dp * 26f, 0x33000000)
         round(c, x, y, cw, chh, dp * 26f, card)
+        roundStroke(c, x, y, cw, chh, dp * 26f, 0x14101828, dp * 1.5f)
         label(c, s("pause_title"), w / 2f, y + dp * 46f, dp * 24f, ink, true)
         val bw = cw - dp * 56f
         val bh = dp * 50f
@@ -793,8 +793,8 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         val appear = easeOutBack((t / 0.35f).coerceIn(0f, 1f))
         c.save()
         c.scale(appear, appear, w / 2f, h / 2f)
-        round(c, x, y + dp * 6f, cw, chh, dp * 26f, 0x33000000)
         round(c, x, y, cw, chh, dp * 26f, card)
+        roundStroke(c, x, y, cw, chh, dp * 26f, 0x14101828, dp * 1.5f)
         label(c, s("settings_title"), w / 2f, y + dp * 44f, dp * 23f, ink, true)
 
         val rowH = dp * 56f
