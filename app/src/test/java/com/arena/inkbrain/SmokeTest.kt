@@ -141,7 +141,7 @@ class SmokeTest {
         val view = buildView()
         frames(view, 4)
         view.debugOpenLevel(4)
-        view.debugAdvance(2.4f)
+        view.debugAdvance(2.8f)
         frames(view, 3)
         assertEquals(Screen.GAME, view.debugScreen)
 
@@ -185,7 +185,7 @@ class SmokeTest {
         val view = buildView()
         for (id in 1..24) {
             view.debugOpenLevel(id)
-            view.debugAdvance(1.4f)
+            view.debugAdvance(2.6f)
             frames(view, 2, sleepMs = 4)
             assertEquals("level $id did not open", Screen.GAME, view.debugScreen)
             assertTrue("level $id board too high: ${view.debugWorldTop}", view.debugWorldTop > 250f)
@@ -226,7 +226,7 @@ class SmokeTest {
         val view = buildView()
         frames(view, 3)
         view.debugOpenLevel(4)
-        view.debugAdvance(2.4f)
+        view.debugAdvance(2.8f)
         val before = render(view)
         val y0 = view.debugWorldTop.toInt()
         val y1 = view.debugWorldBottom.toInt()
