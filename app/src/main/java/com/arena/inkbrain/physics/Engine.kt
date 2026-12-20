@@ -458,10 +458,11 @@ class Engine {
         if (pts.size < 4 || g.boxes.isEmpty()) return
         val b = g.body ?: return
         b.type = BodyType.DYNAMIC
-        for (f in b.fixtureList) {
+        var f = b.fixtureList
+        while (f != null) {
             f.friction = 0.9f
             f.restitution = 0f
-            f.density = 0.6f
+            f = f.next
         }
         b.resetMassData()
         b.linearDamping = 0.12f
