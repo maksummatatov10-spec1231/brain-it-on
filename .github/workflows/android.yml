@@ -60,6 +60,29 @@ jobs:
           cat /tmp/build.log
           exit $RC
 
+      # Puts compiler/test errors back into the repo even when the push step below
+      # cannot win a race with the screenshots commit.
+      - name: Publish build log (api)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p ci-logs
+          { tail -c 140000 /tmp/build.log 2>/dev/null || echo "(no build log)"; } > /tmp/blog.txt
+          for i in 1 2 3 4; do
+            SHA=$(gh api "repos/${{ github.repository }}/contents/ci-logs/build_${{ github.run_number }}.log" --jq .sha 2>/dev/null || true)
+            if [ -n "$SHA" ]; then
+              gh api --method PUT "repos/${{ github.repository }}/contents/ci-logs/build_${{ github.run_number }}.log" \
+                -f message="ci: build log [skip ci]" -f content="$(base64 -w0 /tmp/blog.txt)" \
+                -f branch="${{ github.ref_name }}" -f sha="$SHA" >/dev/null 2>&1 && break
+            else
+              gh api --method PUT "repos/${{ github.repository }}/contents/ci-logs/build_${{ github.run_number }}.log" \
+                -f message="ci: build log [skip ci]" -f content="$(base64 -w0 /tmp/blog.txt)" \
+                -f branch="${{ github.ref_name }}" >/dev/null 2>&1 && break
+            fi
+            sleep 6
+          done || true
+
       - name: Upload game screenshots
         if: always()
         uses: actions/upload-artifact@v4
