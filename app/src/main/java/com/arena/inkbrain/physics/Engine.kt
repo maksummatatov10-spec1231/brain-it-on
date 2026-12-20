@@ -694,12 +694,18 @@ class Engine {
         elapsed += d
 
         // magnets pull metal
-        for (m in objects) {
+        var mi = 0
+        while (mi < objects.size) {
+            val m = objects[mi]
+            mi++
             if (m.type != ObjType.MAGNET || !m.alive) continue
             m.glow = min(1f, m.glow + d * 2f)
             val mx = m.posX()
             val my = m.posY()
-            for (o in objects) {
+            var oi = 0
+            while (oi < objects.size) {
+                val o = objects[oi]
+                oi++
                 if (!o.alive || o.mat != Mat.METAL || o.body == null || o.type == ObjType.MAGNET) continue
                 val dx = mx - o.posX()
                 val dy = my - o.posY()
@@ -715,7 +721,10 @@ class Engine {
         }
 
         // balloon buoyancy (volume based, not mass based)
-        for (b in objects) {
+        var bi = 0
+        while (bi < objects.size) {
+            val b = objects[bi]
+            bi++
             if (b.type != ObjType.BALLOON || !b.alive) continue
             val r = b.circles.firstOrNull()?.get(2) ?: 0.4f
             forceTmp.x = 0f
@@ -724,7 +733,10 @@ class Engine {
         }
 
         // kinematic movers
-        for (s in objects) {
+        var si = 0
+        while (si < objects.size) {
+            val s = objects[si]
+            si++
             val moving = (s.type == ObjType.SLIDER) || (s.type == ObjType.GLASS && s.speed > 0f)
             if (!moving || !s.alive) continue
             val p = s.body!!.position
@@ -736,7 +748,10 @@ class Engine {
         world.step(d, 6, 2)
 
         // clamp crazy velocities and animate flashes
-        for (o in objects) {
+        var ci = 0
+        while (ci < objects.size) {
+            val o = objects[ci]
+            ci++
             if (!o.alive) continue
             o.hitFlash = max(0f, o.hitFlash - d * 3.2f)
             val b = o.body ?: continue

@@ -385,7 +385,6 @@ class LevelSession(val level: Level) {
                 engine.step(dt)
             }
         }
-        for (o in engine.objects) if (o.hitFlash > 0f) o.hitFlash -= dt
     }
 
     private fun checkFail(): Boolean {
@@ -504,7 +503,8 @@ class LevelSession(val level: Level) {
     // ------------------------------------------------------------------ goals
 
     private fun vlen(o: GObj): Float {
-        val v = o.body?.linearVelocity ?: return 0f
+        val b = o.body ?: return 0f
+        val v = b.m_linearVelocity
         return sqrt(v.x * v.x + v.y * v.y)
     }
 
@@ -567,10 +567,22 @@ class LevelSession(val level: Level) {
                         touchTimers[o] = 0f
                     }
                 }
+                // explicit loops: these run on every physics step
                 if (level.goalType == GoalType.ALL_IN_ZONE) {
-                    if (allInside && targets.all { (touchTimers[it] ?: 0f) > 0.24f }) return true
-                } else {
-                    if (anyInside && targets.any { (touchTimers[it] ?: 0f) > 0.24f }) return true
+                    if (!allInside) return false.also { insideTimer += dt }
+                    var i = 0
+                    while (i < targets.size) {
+                        if ((touchTimers[targets[i]] ?: 0f) <= 0.24f) return false.also { insideTimer += dt }
+                        i++
+                    }
+                    return true
+                }
+                if (anyInside) {
+                    var i = 0
+                    while (i < targets.size) {
+                        if ((touchTimers[targets[i]] ?: 0f) > 0.24f) return true
+                        i++
+                    }
                 }
                 insideTimer += dt
                 return false
