@@ -36,7 +36,26 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleRelease
+          set -o pipefail
+          ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug :app:assembleRelease 2>&1 | tee /tmp/build.log
+
+      # The build runs in the cloud; this puts compiler errors back into the repo so
+      # they can be read without the web UI.
+      - name: Publish build log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tail -c 200000 /tmp/build.log > ci_build.log || true
+          SHA=$(gh api "repos/${{ github.repository }}/contents/ci_build.log" --jq .sha 2>/dev/null || true)
+          CONTENT=$(base64 -w0 ci_build.log)
+          if [ -n "$SHA" ]; then
+            gh api --method PUT "repos/${{ github.repository }}/contents/ci_build.log" \
+              -f message="ci: build log [skip ci]" -f content="$CONTENT" -f branch="${{ github.ref_name }}" -f sha="$SHA" > /dev/null || true
+          else
+            gh api --method PUT "repos/${{ github.repository }}/contents/ci_build.log" \
+              -f message="ci: build log [skip ci]" -f content="$CONTENT" -f branch="${{ github.ref_name }}" > /dev/null || true
+          fi
 
       - name: Collect APKs
         run: |
