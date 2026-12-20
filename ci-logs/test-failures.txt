@@ -1,0 +1,2 @@
+    <failure message="java.lang.AssertionError: ink was not consumed" type="java.lang.AssertionError">java.lang.AssertionError: ink was not consumed
+    <failure message="java.lang.AssertionError: live stroke is not opaque (lum=255)" type="java.lang.AssertionError">java.lang.AssertionError: live stroke is not opaque (lum=255)
