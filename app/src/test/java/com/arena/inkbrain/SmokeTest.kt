@@ -195,7 +195,11 @@ class SmokeTest {
             )
             if (id == 1 || id == 17 || id == 20 || id == 24) {
                 shot(view, "level_$id")
-                if (id == 24) println("DUMP L24\n" + view.debugDump())
+                if (id == 24) {
+                    val dump = view.debugDump()
+                    println("DUMP L24\n$dump")
+                    File("build/screenshots/_layout.txt").writeText(dump)
+                }
             }
         }
     }
