@@ -283,7 +283,7 @@ class GameView(context: Context) : View(context) {
         if (s.hintTime > 0f) {
             val a = (255 * min(1f, s.hintTime / 0.5f)).toInt().coerceIn(0, 255)
             val progress = ((5f - s.hintTime) / 0.85f).coerceIn(0f, 1f)
-            painter.drawHint(canvas, s.level.hints, progress, a, t)
+            painter.drawHint(canvas, if (s.hintLines.isEmpty()) s.level.hints else s.hintLines, progress, a, t)
         }
         canvas.restore()
 

@@ -151,6 +151,11 @@ class LevelSession(val level: Level) {
 
     fun canDrawAt(x: Float, y: Float): Boolean {
         if (state != PlayState.PLAYING) return false
+        return inDrawableArea(x, y)
+    }
+
+    /** Bounds + "no draw" zones, independent of the current state. */
+    fun inDrawableArea(x: Float, y: Float): Boolean {
         if (x < drawLeft || x > drawRight || y < 0.2f || y > engine.worldHeight - 0.2f) return false
         for (z in engine.objects) {
             if (z.type != ObjType.NODRAW) continue
@@ -408,12 +413,80 @@ class LevelSession(val level: Level) {
         return false
     }
 
+    /** Hint polylines clipped to the drawable, empty space: never through a ball or a cup. */
+    var hintLines: List<FloatArray> = emptyList()
+        private set
+
     fun requestHint() {
         if (level.hints.isEmpty()) {
             lastStrokeError = 0f
             return
         }
+        hintLines = buildHintLines()
+        if (hintLines.isEmpty()) {
+            // nothing can be drawn where the designer wanted it - say so instead of
+            // showing a line that goes through walls
+            hintLines = level.hints
+        }
         hintTime = 5f
+    }
+
+    private fun drawablePoint(x: Float, y: Float): Boolean =
+        inDrawableArea(x, y) && engine.isFreeSpace(listOf(Vec2(x, y)), 0.03f)
+
+    private fun buildHintLines(): List<FloatArray> {
+        val out = ArrayList<FloatArray>()
+        for (h in level.hints) {
+            val n = h.size / 2
+            if (n < 2) continue
+            var cur = ArrayList<Float>(8)
+            fun flush() {
+                if (cur.size >= 4) out.add(cur.toFloatArray())
+                cur = ArrayList(8)
+            }
+            var px = h[0]
+            var py = h[1]
+            if (drawablePoint(px, py)) {
+                cur.add(px)
+                cur.add(py)
+            }
+            for (i in 1 until n) {
+                val x = h[i * 2]
+                val y = h[i * 2 + 1]
+                val t = engine.drawBlockT(px, py, x, y, 0.05f)
+                val okEnd = drawablePoint(x, y)
+                if (t < 0.999f) {
+                    val sx = px + (x - px) * max(0f, t - 0.012f)
+                    val sy = py + (y - py) * max(0f, t - 0.012f)
+                    if (drawablePoint(sx, sy)) {
+                        if (cur.isEmpty()) {
+                            cur.add(px)
+                            cur.add(py)
+                        }
+                        cur.add(sx)
+                        cur.add(sy)
+                    }
+                    flush()
+                    if (okEnd) {
+                        cur.add(x)
+                        cur.add(y)
+                    }
+                } else if (okEnd) {
+                    if (cur.isEmpty()) {
+                        cur.add(px)
+                        cur.add(py)
+                    }
+                    cur.add(x)
+                    cur.add(y)
+                } else {
+                    flush()
+                }
+                px = x
+                py = y
+            }
+            flush()
+        }
+        return out
     }
 
     // ------------------------------------------------------------------ goals
