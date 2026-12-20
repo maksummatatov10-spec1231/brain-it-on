@@ -57,14 +57,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tail -c 200000 /tmp/build.log > ci_build.log || true
-          SHA=$(gh api "repos/${{ github.repository }}/contents/ci_build.log" --jq .sha 2>/dev/null || true)
-          CONTENT=$(base64 -w0 ci_build.log)
+          tail -c 200000 /tmp/build.log > ci_build_${{ github.run_number }}.log || true
+          SHA=$(gh api "repos/${{ github.repository }}/contents/ci_build_${{ github.run_number }}.log" --jq .sha 2>/dev/null || true)
+          CONTENT=$(base64 -w0 ci_build_${{ github.run_number }}.log)
           if [ -n "$SHA" ]; then
-            gh api --method PUT "repos/${{ github.repository }}/contents/ci_build.log" \
+            gh api --method PUT "repos/${{ github.repository }}/contents/ci_build_${{ github.run_number }}.log" \
               -f message="ci: build log [skip ci]" -f content="$CONTENT" -f branch="${{ github.ref_name }}" -f sha="$SHA" > /dev/null || true
           else
-            gh api --method PUT "repos/${{ github.repository }}/contents/ci_build.log" \
+            gh api --method PUT "repos/${{ github.repository }}/contents/ci_build_${{ github.run_number }}.log" \
               -f message="ci: build log [skip ci]" -f content="$CONTENT" -f branch="${{ github.ref_name }}" > /dev/null || true
           fi
 
