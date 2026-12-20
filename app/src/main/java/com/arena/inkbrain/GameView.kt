@@ -85,12 +85,13 @@ class GameView(context: Context) : View(context) {
         val topInset = min(h * 0.5f, dp * 98f)
         val bottomInset = min(h * 0.4f, dp * 82f)
         val availH = (h - topInset - bottomInset).coerceAtLeast(h * 0.35f)
-        val scale = min(w / LevelRepo.WORLD_WIDTH, availH / LevelRepo.DESIGN_HEIGHT)
+        val designH = LevelRepo.DESIGN_HEIGHT + LevelRepo.GROUND_DEPTH
+        val scale = min(w / LevelRepo.WORLD_WIDTH, availH / designH)
         wScale = if (scale > 0f) scale else 1f
         val viewW = w / wScale
-        val viewH = availH / wScale
         wOffX = (viewW - LevelRepo.WORLD_WIDTH) / 2f
-        wOffY = (viewH - LevelRepo.DESIGN_HEIGHT) / 2f
+        // anchor the underside of the floor slab to the bottom of the play area
+        wOffY = LevelRepo.GROUND_DEPTH
         wBottom = h - bottomInset
         wTop = wBottom - availH
         val margin = wOffX * wScale

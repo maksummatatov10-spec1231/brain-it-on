@@ -71,6 +71,9 @@ object LevelRepo {
     const val WORLD_WIDTH = 10.8f
     const val DESIGN_HEIGHT = 19.2f
 
+    /** The floor slab is drawn below y = 0, so the view starts a bit lower. */
+    const val GROUND_DEPTH = 1.0f
+
     fun load(context: Context): List<Level> {
         val text = context.assets.open("levels.json").bufferedReader().use { it.readText() }
         val root = JSONObject(text)

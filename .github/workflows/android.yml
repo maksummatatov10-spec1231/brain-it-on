@@ -89,7 +89,7 @@ jobs:
 
       # Commits a few in-game screenshots so they can be inspected directly in the repo.
       - name: Publish screenshots to the repo
-        if: success()
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
