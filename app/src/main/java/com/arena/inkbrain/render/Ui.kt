@@ -578,8 +578,8 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         fill.shader = null
         fill.alpha = 255
         fill.color = if (session.inkFrac <= 0.001f) 0xFFC9D1DD.toInt() else ink
-        c.drawCircle(inkX - dp * 11f, pipY, dp * 6.5f, fill)
-        drawPencil(c, inkX - dp * 11f, pipY, dp * 4.4f, 0xFFFFFFFF.toInt())
+        c.drawCircle(inkX - dp * 12f, pipY, dp * 7.5f, fill)
+        drawPencil(c, inkX - dp * 12f, pipY, dp * 6f, 0xFFFFFFFF.toInt())
         round(c, inkX, pipY - dp * 3f, inkW, dp * 6f, dp * 3f, 0x1A000000)
         if (session.inkFrac > 0.003f) {
             round(c, inkX, pipY - dp * 3f, max(dp * 6f, inkW * session.inkFrac), dp * 6f, dp * 3f, inkColor)
@@ -653,12 +653,12 @@ class Ui(private val context: Context, private val prefs: Prefs) {
         fill.alpha = 255
         fill.color = color
         c.save()
-        c.rotate(-38f, x, y)
-        c.drawRect(x - sz, y - sz * 0.22f, x + sz * 0.5f, y + sz * 0.22f, fill)
+        c.rotate(-45f, x, y)
+        c.drawRect(x - sz, y - sz * 0.19f, x + sz * 0.45f, y + sz * 0.19f, fill)
         miniPath.reset()
-        miniPath.moveTo(x + sz * 0.55f, y - sz * 0.22f)
-        miniPath.lineTo(x + sz * 1.15f, y)
-        miniPath.lineTo(x + sz * 0.55f, y + sz * 0.22f)
+        miniPath.moveTo(x + sz * 0.5f, y - sz * 0.19f)
+        miniPath.lineTo(x + sz * 1.1f, y)
+        miniPath.lineTo(x + sz * 0.5f, y + sz * 0.19f)
         miniPath.close()
         c.drawPath(miniPath, fill)
         c.restore()
