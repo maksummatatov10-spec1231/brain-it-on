@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 env:
-  VERSION_NAME: "0.1.6-beta"
+  VERSION_NAME: "0.1.7-beta"
 
 jobs:
   build:
@@ -169,7 +169,7 @@ jobs:
             Physics drawing puzzle inspired by *Brain It On!* — 24 levels, jBox2D physics,
             ink-drawn rigid bodies, ice/rubber/glass materials, magnets, balloons, moving cups.
 
-            **Install:** download `InkBrain-0.1.6-beta.apk` and open it on your phone
+            **Install:** download `InkBrain-0.1.7-beta.apk` and open it on your phone
             (allow "install unknown apps" for your file manager/browser).
 
             Signed with the project beta key, so future versions install on top.
