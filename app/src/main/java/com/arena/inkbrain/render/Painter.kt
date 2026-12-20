@@ -129,18 +129,21 @@ class Painter {
         val fh = bh.toFloat()
 
         fill.shader = LinearGradient(0f, 0f, 0f, fh, bgTop, bgBottom, Shader.TileMode.CLAMP)
+        fill.alpha = 255
         c.drawRect(0f, 0f, fw, fh, fill)
 
         fill.shader = RadialGradient(
             fw * 0.18f, fh * 0.12f, fw * 1.1f,
             0x88FFD9A0.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP
         )
+        fill.alpha = 255
         c.drawCircle(fw * 0.18f, fh * 0.12f, fw * 1.1f, fill)
 
         fill.shader = RadialGradient(
             fw * 0.9f, fh * 0.95f, fw * 0.9f,
             0x559CC6FF.toInt(), 0x00000000, Shader.TileMode.CLAMP
         )
+        fill.alpha = 255
         c.drawCircle(fw * 0.9f, fh * 0.95f, fw * 0.9f, fill)
 
         // dot grid (once, not per frame)
@@ -159,6 +162,7 @@ class Painter {
         }
 
         fill.shader = LinearGradient(0f, fh * 0.6f, 0f, fh, 0x00000000, 0x22000000, Shader.TileMode.CLAMP)
+        fill.alpha = 255
         c.drawRect(0f, fh * 0.6f, fw, fh, fill)
         fill.shader = null
 
@@ -180,8 +184,10 @@ class Painter {
 
         // gentle top light + bottom depth, cached gradients
         fill.shader = cachedLinear(key(77, top, bottom), 0f, top, 0f, top + (bottom - top) * 0.45f, 0x14394863, 0x00394863)
+        fill.alpha = 255
         canvas.drawRoundRect(rect, 46f, 46f, fill)
         fill.shader = cachedLinear(key(78, top, bottom), 0f, bottom - (bottom - top) * 0.35f, 0f, bottom, 0x001E2C44, 0x141E2C44)
+        fill.alpha = 255
         canvas.drawRoundRect(rect, 46f, 46f, fill)
         fill.shader = null
         line.color = 0x1F2F4159
@@ -233,6 +239,7 @@ class Painter {
                         key(21, radius), 0f, 0f, radius,
                         Color.argb(86, 255, 200, 90), Color.argb(0, 255, 200, 90)
                     )
+                    fill.alpha = 255
                     canvas.save()
                     canvas.translate(o.zx, o.zy)
                     canvas.drawCircle(0f, 0f, radius, fill)
@@ -255,6 +262,7 @@ class Painter {
         canvas: Canvas, hx: Float, hy: Float, c0: Int, c1: Int, radius: Float, key: Int
     ) {
         fill.shader = cachedLinear(key, 0f, -hy, 0f, hy, c0, c1)
+        fill.alpha = 255
         rect.set(-hx, -hy, hx, hy)
         canvas.drawRoundRect(rect, radius, radius, fill)
         fill.shader = null
@@ -307,6 +315,7 @@ class Painter {
                         key(20, b[2]), 0f, 0f, b[2] * 1.7f,
                         Color.argb((60 + 40 * pulse).toInt(), 120, 180, 255), 0x00000000
                     )
+                    fill.alpha = 255
                     canvas.drawCircle(0f, 0f, b[2] * 1.7f, fill)
                     fill.shader = null
                     fill.color = 0xFFE04A56.toInt()
@@ -357,6 +366,7 @@ class Painter {
             Color.argb(70, 18, 24, 38), Color.argb(0, 18, 24, 38),
             Shader.TileMode.CLAMP
         )
+        fill.alpha = 255
         c.drawCircle(r, r, r, fill)
         fill.shader = null
         shadowBitmap = bmp
@@ -424,6 +434,7 @@ class Painter {
         val r = c[2]
         fill.shader = cachedRadial(key(40 + o.mat.ordinal, r), -r * 0.3f, r * 0.32f, r * 1.35f,
             ballLight(o.mat), ballDark(o.mat))
+        fill.alpha = 255
         canvas.save()
         canvas.translate(o.posX(), o.posY())
         canvas.rotate(o.angle() * DEG)
@@ -474,6 +485,7 @@ class Painter {
         canvas.save()
         canvas.translate(x, y)
         fill.shader = cachedRadial(key(41, r), -r * 0.3f, r * 0.3f, r * 1.3f, 0xFFFF9FB8.toInt(), 0xFFE23A63.toInt())
+        fill.alpha = 255
         canvas.drawCircle(0f, 0f, r, fill)
         fill.shader = null
         fill.color = 0xCCFFFFFF.toInt()
