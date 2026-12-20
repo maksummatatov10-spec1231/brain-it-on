@@ -1,2 +1,0 @@
-    <failure message="java.lang.AssertionError: ink was not consumed: spent=0.0 ink=14.0 used=0 state=PLAYING pts=0 objs=3" type="java.lang.AssertionError">java.lang.AssertionError: ink was not consumed: spent=0.0 ink=14.0 used=0 state=PLAYING pts=0 objs=3
-    <failure message="java.lang.AssertionError: live stroke is not opaque (lum=255, objs=8, boxes=8, path=18)" type="java.lang.AssertionError">java.lang.AssertionError: live stroke is not opaque (lum=255, objs=8, boxes=8, path=18)
