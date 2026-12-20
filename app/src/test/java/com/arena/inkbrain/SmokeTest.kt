@@ -336,6 +336,11 @@ class SmokeTest {
         }
         stroke(view, pts)
         view.debugAdvance(0.4f)
+        println(
+            "DEBUG ink state=${s.state} spent=${s.inkSpent} ink=${s.level.ink} used=${s.strokesUsed} " +
+                "points=${s.currentPoints.size} objects=${s.engine.objects.size} " +
+                "boardTop=${view.debugWorldTop} bottom=${view.debugWorldBottom} scale=${view.debugWorldScale}"
+        )
         assertTrue("ink was not consumed", s.inkSpent > s.level.ink)
         assertTrue("pencil star must be lost", !s.inkOk)
         assertTrue("the stroke itself must still exist", s.strokesUsed == 1)
@@ -371,6 +376,8 @@ class SmokeTest {
 
         // pixel check: what is drawn is solid ink, not a translucent preview
         val bmp = render(view)
+        println("DEBUG live objects=${s.engine.objects.size} strokes=${s.engine.objects.count { it.isStroke }} drawing=${s.drawing} boxes=${live.boxes.size} path=${live.pathLocal?.size}")
+        println("DEBUG px(560,1144)=${Integer.toHexString(bmp.getPixel(560, 1144))} px(530,1122)=${Integer.toHexString(bmp.getPixel(530, 1122))}")
         val px = bmp.getPixel(560, 1140)
         val lum = (Color.red(px) * 30 + Color.green(px) * 59 + Color.blue(px) * 11) / 100
         assertTrue("live stroke is not opaque (lum=$lum)", lum < 90)
