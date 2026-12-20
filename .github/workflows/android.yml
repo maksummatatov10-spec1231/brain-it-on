@@ -11,9 +11,12 @@ on:
 permissions:
   contents: write
 
+env:
+  VERSION_NAME: "0.1.1-beta"
+
 jobs:
   build:
-    name: Assemble APK
+    name: Test, build and ship APK
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -27,10 +30,8 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Restore/save explicitly so the cache is stored even when a build fails
-      # (a failed run still warms the next one).
+      # Restore/save explicitly so a failed run still warms the next build.
       - name: Restore build cache
-        id: cache-restore
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -44,40 +45,40 @@ jobs:
           restore-keys: |
             ink-${{ runner.os }}-
 
-      - name: Build debug and release APKs
+      # Runs the Robolectric smoke tests (real launch + real screenshots) and builds the APK.
+      - name: Test and build APK
         env:
-          VERSION_NAME: "0.1.1-beta"
-          # stable versionCode on branches so the build cache stays valid; unique on tags
           VERSION_CODE: ${{ startsWith(github.ref, 'refs/tags/v') && github.run_number || 100 }}
         run: |
           chmod +x ./gradlew
           set -o pipefail
-          # single variant + no lint + build cache + in-process kotlinc = fast warm builds
-          set +e
           T0=$(date +%s)
-          # offline first: everything is in the restored ~/.gradle cache, no network round-trips
-          ./gradlew --offline --console=plain --build-cache :app:assembleRelease > /tmp/build.log 2>&1
+          ./gradlew --console=plain --build-cache \
+            :app:testReleaseUnitTest :app:assembleRelease > /tmp/build.log 2>&1
           RC=$?
-          if [ $RC -ne 0 ] && grep -qE "No cached version|Could not resolve|offline mode" /tmp/build.log; then
-            echo "--- offline resolution failed, retrying online ---" | tee -a /tmp/build.log
-            ./gradlew --console=plain --build-cache :app:assembleRelease > /tmp/build.log 2>&1
-            RC=$?
-          fi
           echo "gradle took $(( $(date +%s) - T0 ))s (rc=$RC)" | tee -a /tmp/build.log
           cat /tmp/build.log
           exit $RC
 
-      # The build runs in the cloud; this puts compiler errors back into the repo so
-      # they can be read without the web UI.
+      - name: Upload game screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-screenshots
+          path: app/build/screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 30
+
+      # Puts compiler/test errors back into the repo: they can be read without the web UI.
       - name: Publish build log on failure
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p ci-logs
-          tail -c 200000 /tmp/build.log > ci-logs/build_${{ github.run_number }}.log || true
+          tail -c 400000 /tmp/build.log > "ci-logs/build_${{ github.run_number }}.log" || true
           SHA=$(gh api "repos/${{ github.repository }}/contents/ci-logs/build_${{ github.run_number }}.log" --jq .sha 2>/dev/null || true)
-          CONTENT=$(base64 -w0 ci-logs/build_${{ github.run_number }}.log)
+          CONTENT=$(base64 -w0 "ci-logs/build_${{ github.run_number }}.log")
           if [ -n "$SHA" ]; then
             gh api --method PUT "repos/${{ github.repository }}/contents/ci-logs/build_${{ github.run_number }}.log" \
               -f message="ci: build log [skip ci]" -f content="$CONTENT" -f branch="${{ github.ref_name }}" -f sha="$SHA" > /dev/null || true
@@ -86,13 +87,36 @@ jobs:
               -f message="ci: build log [skip ci]" -f content="$CONTENT" -f branch="${{ github.ref_name }}" > /dev/null || true
           fi
 
-      - name: Collect APK
+      # Commits a few in-game screenshots so they can be inspected directly in the repo.
+      - name: Publish screenshots to the repo
+        if: success()
         env:
-          VERSION_NAME: "0.1.1-beta"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p docs/screenshots
+          cp app/build/screenshots/01_menu.png docs/screenshots/ 2>/dev/null || true
+          cp app/build/screenshots/02_game_level4.png docs/screenshots/ 2>/dev/null || true
+          cp app/build/screenshots/03_game_after_stroke.png docs/screenshots/ 2>/dev/null || true
+          cp app/build/screenshots/04_levels.png docs/screenshots/ 2>/dev/null || true
+          cp app/build/screenshots/06_hint.png docs/screenshots/ 2>/dev/null || true
+          git config user.name "inkbrain-ci"
+          git config user.email "ci@inkbrain.local"
+          git add docs/screenshots
+          git commit -m "ci: game screenshots [skip ci]" || true
+          git push origin "HEAD:${{ github.ref_name }}" || true
+
+      - name: Collect APK
         run: |
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/InkBrain-${VERSION_NAME}.apk"
           ls -lh out
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: inkbrain-apk-${{ github.run_number }}
+          path: out/*.apk
+          retention-days: 90
 
       - name: Save build cache
         if: always()
@@ -106,13 +130,6 @@ jobs:
             .gradle
             app/build
           key: ink-${{ runner.os }}-${{ hashFiles('app/src/**', '**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: inkbrain-apk-${{ github.run_number }}
-          path: out/*.apk
-          retention-days: 90
 
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
