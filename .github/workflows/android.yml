@@ -27,27 +27,21 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # 1) stable cache: Gradle distribution + dependency jars (changes almost never)
-      - name: Cache Gradle distribution and libs
-        uses: actions/cache@v4
+      # Restore/save explicitly so the cache is stored even when a build fails
+      # (a failed run still warms the next one).
+      - name: Restore build cache
+        id: cache-restore
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.gradle/wrapper
             ~/.gradle/caches
-          key: gradle-dist-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
-          restore-keys: gradle-dist-${{ runner.os }}-
-
-      # 2) rolling cache: previous build outputs -> incremental Kotlin compile
-      - name: Cache incremental build outputs
-        uses: actions/cache@v4
-        with:
-          path: |
             .gradle
             app/build
-          key: build-${{ runner.os }}-${{ github.ref_name }}-${{ hashFiles('app/src/**', '**/*.gradle.kts', 'gradle.properties') }}
+          key: ink-${{ runner.os }}-${{ github.ref_name }}-${{ hashFiles('app/src/**', '**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
-            build-${{ runner.os }}-${{ github.ref_name }}-
-            build-${{ runner.os }}-
+            ink-${{ runner.os }}-${{ github.ref_name }}-
+            ink-${{ runner.os }}-
 
       - name: Build debug and release APKs
         env:
@@ -84,6 +78,17 @@ jobs:
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/InkBrain-0.1.0-beta.apk"
           ls -lh out
+
+      - name: Save build cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/wrapper
+            ~/.gradle/caches
+            .gradle
+            app/build
+          key: ink-${{ runner.os }}-${{ github.ref_name }}-${{ hashFiles('app/src/**', '**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
